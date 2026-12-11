@@ -1,0 +1,125 @@
+/* Runs only after an explicit Pick action. No permanent content script. */
+(() => {
+  'use strict';
+  const request=window.__autoTabClickerPickerRequest;
+  const requestId=typeof request==='string'?request:request?.requestId;
+  const pointMode=request?.target==='point';
+  if(typeof requestId!=='string'||!requestId)return;
+  delete window.__autoTabClickerPickerRequest;
+  if (typeof window.__tabPilotCancelPicker==='function') window.__tabPilotCancelPicker();
+  let hovered=null,finished=false,lastPoint=null;
+  window.__autoTabClickerActivePickerRequest=requestId;
+  const shield=pointMode?document.createElement('div'):null;
+  if(shield){shield.setAttribute('data-autotabclicker-point-picker','');Object.assign(shield.style,{position:'fixed',inset:'0',zIndex:'2147483645',cursor:'crosshair',background:'transparent',touchAction:'none'});}
+  const badge=document.createElement('div');
+  badge.textContent=pointMode?'AutoTabClicker · Click the exact position to record · Esc to cancel':'AutoTabClicker · Click an element to select · Esc to cancel';
+  badge.setAttribute('role','status');
+  Object.assign(badge.style,{
+    position:'fixed',top:'12px',left:'50%',transform:'translateX(-50%)',
+    zIndex:'2147483647',padding:'12px 18px',borderRadius:'12px',
+    background:'#10213a',color:'#ffffff',font:'600 13px system-ui,sans-serif',
+    boxShadow:'0 6px 24px #0005',pointerEvents:'none',maxWidth:'calc(100vw - 32px)',
+    boxSizing:'border-box',textAlign:'center',lineHeight:'1.5'
+  });
+  const highlight=document.createElement('div');
+  Object.assign(highlight.style,{
+    position:'fixed',zIndex:'2147483646',pointerEvents:'none',border:'2px solid #2563eb',
+    background:'rgba(37,99,235,.10)',borderRadius:'4px',boxSizing:'border-box',display:'none'
+  });
+  if(shield)document.documentElement.append(shield);
+  document.documentElement.append(highlight,badge);
+  function updateHighlight(){
+    if(pointMode){if(lastPoint)Object.assign(highlight.style,{left:(lastPoint.x-5)+'px',top:(lastPoint.y-5)+'px',width:'10px',height:'10px',borderRadius:'50%',display:'block'});return;}
+    if(!hovered?.isConnected){highlight.style.display='none';return;}
+    const r=hovered.getBoundingClientRect();
+    Object.assign(highlight.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',display:'block'});
+  }
+  function cleanup(){
+    if(finished)return;finished=true;
+    highlight.remove();badge.remove();shield?.remove();
+    document.removeEventListener('mousemove',move,true);
+    document.removeEventListener('click',choose,true);
+    document.removeEventListener('auxclick',choose,true);
+    for(const type of blockedEvents)window.removeEventListener(type,blockPointer,true);
+    document.removeEventListener('keydown',cancelKey,true);
+    document.removeEventListener('scroll',updateHighlight,true);
+    window.removeEventListener('resize',updateHighlight);
+    window.removeEventListener('pagehide',pageHide);
+    clearTimeout(expiry);
+    if(window.__tabPilotCancelPicker===cancelPicker)delete window.__tabPilotCancelPicker;
+    if(window.__autoTabClickerActivePickerRequest===requestId)delete window.__autoTabClickerActivePickerRequest;
+  }
+  function send(info){
+    try {const result=chrome.runtime.sendMessage({type:'PICK_RESULT',requestId,...info});result?.catch?.(()=>{});}catch(_){}
+  }
+  function targetOf(e){const node=e.composedPath?.()[0]||e.target;return node instanceof Element?node:null;}
+  function move(e){
+    if(pointMode){lastPoint={x:e.clientX,y:e.clientY};badge.textContent='AutoTabClicker · X '+Math.round(e.clientX)+' · Y '+Math.round(e.clientY)+' · Click to record · Esc to cancel';updateHighlight();return;}
+    const el=targetOf(e);if(!el || el===badge || el===highlight)return;
+    hovered=el;updateHighlight();
+  }
+  function selectorInRoot(el,root){
+    const unique=selector=>{try{return root.querySelectorAll(selector).length===1 && root.querySelector(selector)===el;}catch(_){return false;}};
+    if(el.id){const selector='#'+CSS.escape(el.id);if(unique(selector))return selector;}
+    for(const attr of ['data-testid','data-test','data-cy']){
+      const value=el.getAttribute(attr);
+      if(value){const selector=CSS.escape(el.localName)+'['+attr+'="'+CSS.escape(value)+'"]';if(unique(selector))return selector;}
+    }
+    const parts=[];
+    let node=el;
+    while(node instanceof Element){
+      if(node.id){const id='#'+CSS.escape(node.id);if(root.querySelectorAll(id).length===1){parts.unshift(id);break;}}
+      let n=1,prev=node;
+      while((prev=prev.previousElementSibling))if(prev.localName===node.localName)n++;
+      parts.unshift(CSS.escape(node.localName)+':nth-of-type('+n+')');
+      node=node.parentElement;
+    }
+    const selector=parts.join(' > ');
+    if(!unique(selector))throw new Error('This element cannot be uniquely selected. Try another element.');
+    return selector;
+  }
+  function cssPath(el){
+    const segments=[];
+    for(let node=el;node;){
+      const root=node.getRootNode();
+      segments.unshift(selectorInRoot(node,root));
+      node=root instanceof ShadowRoot?root.host:null;
+    }
+    // >>> traverses open shadow roots. Each segment remains a valid CSS selector.
+    return segments.join(' >>> ');
+  }
+  function choose(e){
+    if(!e.isTrusted)return;
+    if(pointMode){
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+      const pointViewport={width:innerWidth,height:innerHeight},x=Math.round(e.clientX),y=Math.round(e.clientY);
+      if(x<0||y<0||x>=pointViewport.width||y>=pointViewport.height)return;
+      cleanup();send({x,y,pointViewport});return;
+    }
+    const el=targetOf(e);if(!el || el===badge || el===highlight)return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    if(el.localName==='canvas'){badge.textContent='Canvas clicks need an exact position. Press Esc, then choose Record position or Record points.';return;}
+    let selector;
+    try {selector=cssPath(el);if(selector.length>1000)throw new Error('This selector is too long. Try a parent element.');}
+    catch(err){badge.textContent=err.message+' · Esc to cancel';return;}
+    const r=el.getBoundingClientRect();
+    const label=el.localName+(el.id?'#'+el.id:'')+(el.classList?.length?'.'+[...el.classList].slice(0,2).join('.'):'');
+    const fingerprint=globalThis.AutoTabRecovery?.collect?.(el,selector)||null;
+    cleanup();send({selector,label,fingerprint,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});
+  }
+  function cancelKey(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelPicker();}}
+  function cancelPicker(){cleanup();send({cancel:true});}
+  function pageHide(){cleanup();send({cancel:true});}
+  const blockedEvents=pointMode?['pointerdown','pointerup','mousedown','mouseup','contextmenu']:[];
+  function blockPointer(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
+  const expiry=setTimeout(cancelPicker,300000);
+  window.__tabPilotCancelPicker=cancelPicker;
+  document.addEventListener('mousemove',move,true);
+  document.addEventListener('click',choose,true);
+  if(pointMode)document.addEventListener('auxclick',choose,true);
+  for(const type of blockedEvents)window.addEventListener(type,blockPointer,true);
+  document.addEventListener('keydown',cancelKey,true);
+  document.addEventListener('scroll',updateHighlight,true);
+  window.addEventListener('resize',updateHighlight);
+  window.addEventListener('pagehide',pageHide,{once:true});
+})();

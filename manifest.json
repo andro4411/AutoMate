@@ -1,0 +1,47 @@
+{
+"update_url": "https://clients2.google.com/service/update2/crx",
+
+  "manifest_version": 3,
+  "name": "AutoTabClicker \u2013 Auto Clicker & Key Presser",
+  "short_name": "AutoTabClick",
+  "description": "Auto clicker, key presser, recorder, page refresher and verified workflows. Automate independent tabs in Chrome and Edge.",
+  "version": "2.16.1",
+  "minimum_chrome_version": "118",
+  "permissions": [
+    "activeTab",
+    "debugger",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_title": "AutoTabClicker \u2013 Auto Clicker & Key Presser",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-automation": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Start or stop the selected tab automation"
+    },
+    "stop-automation": {
+      "suggested_key": {
+        "default": "Alt+Shift+X"
+      },
+      "description": "Stop the current tab automation"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
