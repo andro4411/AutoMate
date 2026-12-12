@@ -981,7 +981,7 @@ $('#windowCycleStart').addEventListener('click',async()=>{
     if(!activeTab?.windowId)throw new Error('Could not identify this Chrome window. Reopen AutoMate from the window you want to control.');
     const intervalMs=windowCycleValue('windowCycleInterval','windowCycleIntervalUnit');
     const activeMs=windowCycleValue('windowCycleActive','windowCycleActiveUnit');
-    if(intervalMs<30000||activeMs<30000)throw new Error('Chrome background scheduling requires both values to be at least 30 seconds.');
+    if(intervalMs<1000||activeMs<1000)throw new Error('Both values must be at least 1 second.');
     if(intervalMs<=activeMs)throw new Error('The opening interval must be longer than the active duration.');
     button.disabled=true;feedback.textContent='Starting cycle…';
     const result=await send({type:'WINDOW_CYCLE_START',windowId:activeTab.windowId,intervalMs,activeMs});
