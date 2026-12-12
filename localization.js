@@ -25,7 +25,7 @@
     'Selected tab':'Выбранная вкладка','Available tabs…':'Доступные вкладки…','Local by design':'Локальная работа','Different Tabs. Different Actions.':'Разные вкладки. Разные действия.',
     'Workspace':'Рабочая область','All features available':'Все функции доступны','Skip to workspace':'Перейти к рабочей области',
     'Opening your workspace…':'Открываем рабочую область…','Loading local workflows and diagnostics.':'Загружаем локальные сценарии и диагностику.',
-    'Change language':'Сменить язык','Language':'Язык интерфейса','Choose the language for AutoMate.':'Выберите язык интерфейса AutoMate.',
+    'Change language':'Сменить язык','Switch to light mode':'Включить светлую тему','Switch to dark mode':'Включить тёмную тему','Dark mode':'Тёмная тема','Light mode':'Светлая тема','Language':'Язык интерфейса','Choose the language for AutoMate.':'Выберите язык интерфейса AutoMate.',
     'English':'English','Русский':'Русский','Current language':'Текущий язык',
     'Click':'Клик','Key press':'Нажатие клавиши','Wait':'Ожидание','Scroll':'Прокрутка','Text':'Текст','Condition':'Условие',
     'Enable second key':'Включить вторую клавишу','Enable third key':'Включить третью клавишу','Key':'Клавиша','Interval':'Интервал','Rate':'Частота',
@@ -62,7 +62,7 @@
     'Scrolls the current tab even when you switch tabs. Some websites handle wheel input differently.':'Прокручивает текущую вкладку, даже если вы переключились на другую. Некоторые сайты по-разному обрабатывают прокрутку.',
     'Auto Refresher':'Автообновление','Reload this page on your schedule.':'Перезагружайте эту страницу по расписанию.',
     'Refresh every':'Обновлять каждые','seconds':'секунд','Random interval':'Случайный интервал','Choose a new delay after each reload.':'Выбирать новую задержку после каждой перезагрузки.',
-    'The first reload starts after 30 seconds.':'Первая перезагрузка начнётся через 30 секунд.','Fixed refresh count':'Фиксированное число обновлений','Refresh count':'Количество обновлений',
+    'The first reload starts after 30 seconds.':'Первая перезагрузка начнётся через 30 секунд.','Could not save appearance: ':'Не удалось сохранить оформление: ','Could not save shortcuts: ':'Не удалось сохранить сочетания клавиш: ','Fixed refresh count':'Фиксированное число обновлений','Refresh count':'Количество обновлений',
     'Only this tab reloads.':'Перезагружается только эта вкладка.','The next delay starts after the page finishes loading. You can switch tabs or close this popup while it runs. Reloading may clear unsaved form input.':'Следующая задержка начинается после полной загрузки страницы. Во время работы можно переключать вкладки или закрыть это окно. Перезагрузка может удалить несохранённые данные формы.',
     'Custom':'Свой интервал','Fixed count':'Фиксированное количество','Keys are sent to the target tab, even if you switch to another tab. Webpage input focus still matters.':'Клавиши отправляются в целевую вкладку, даже если вы переключились на другую. При этом важно, какое поле страницы находится в фокусе.',
     'Elapsed':'Прошло','Next refresh':'Следующее обновление','Cycle':'Цикл','In step':'На шаге','PREFERENCES':'ПАРАМЕТРЫ',
@@ -74,7 +74,7 @@
     'Reset & maintenance':'Сброс и обслуживание','Start fresh when you need to':'Начните с чистого листа, когда потребуется',
     'Remove saved settings, profiles, presets, and shortcuts. Active tasks will stop.':'Удалить сохранённые настройки, профили, пресеты и сочетания клавиш. Активные задачи будут остановлены.',
     'Hard reset app':'Полный сброс','Reset everything?':'Сбросить всё?','This cannot be undone.':'Это действие нельзя отменить.',
-    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate – Browser Automation':'AutoMate – Автоматизация браузера'
+    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate – Browser Automation':'AutoMate – Автоматизация браузера','AutoTabClicker':'AutoMate'
 
   };
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
