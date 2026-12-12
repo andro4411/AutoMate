@@ -1,0 +1,105 @@
+'use strict';
+(() => {
+  const KEY = 'uiLanguage';
+  const translations = {
+    'TAB AUTOMATION, SIMPLIFIED':'АВТОМАТИЗАЦИЯ ВКЛАДОК ПРОЩЕ',
+    'Clicker':'Кликер','Key Presser':'Нажатие клавиш','Sequence':'Последовательность','Auto Scroll':'Автопрокрутка','Auto Refresh':'Автообновление',
+    'Ready on this tab':'Готово на этой вкладке','Start':'Старт','Stop':'Стоп','Finding current tab…':'Поиск текущей вкладки…','Open a website tab':'Откройте вкладку с сайтом',
+    'EXACT TAB ONLY':'ТОЛЬКО ЭТА ВКЛАДКА','Modifiers':'Модификаторы','Action':'Действие','Tap':'Нажатие','Hold down':'Удерживать',
+    'Priority keys':'Приоритетные клавиши','Optional · off':'Необязательно · выкл.','Pause the first key while scheduled priority keys run.':'Приостанавливать первую клавишу, пока работают приоритетные клавиши.',
+    'Second key':'Вторая клавиша','Third key':'Третья клавиша','Independent interval and press count':'Отдельный интервал и число нажатий',
+    'Record key':'Записать клавишу','Press count':'Количество нажатий','presses per burst':'нажатий за серию','Every':'Каждые',
+    'Repeat keys and shortcuts in this tab.':'Повторяйте нажатия клавиш и сочетания на этой вкладке.',
+    'Click where you need, at your own pace.':'Кликайте в нужном месте с выбранной скоростью.','Position':'Положение','Follow cursor':'За курсором','Fixed point':'Фиксированная точка','Element':'Элемент','Smart detect':'Умное обнаружение',
+    'Record position':'Записать позицию','Choose an exact spot to switch to Fixed point.':'Выберите точное место для режима фиксированной точки.',
+    'Smart Element Detection':'Умное обнаружение элементов','Wait for one visible, enabled match, then click its current position.':'Дождаться видимого и активного элемента, затем нажать на него.',
+    'Find by':'Искать по','Button text':'Тексту кнопки','CSS selector':'CSS-селектор','Text match':'Совпадение текста','Exact text':'Полное совпадение','Contains text':'Содержит текст','Wait up to':'Ожидать до',
+    'Coordinates':'Координаты','Mouse button':'Кнопка мыши','Left click':'Левая кнопка','Middle click':'Средняя кнопка','Right click':'Правая кнопка',
+    'Sequence Builder':'Конструктор последовательностей','Build a repeatable flow, one step at a time.':'Создавайте повторяемые сценарии шаг за шагом.',
+    'Once':'Один раз','Fixed cycles':'Фиксированное число циклов','Until stopped':'До остановки','Repeat':'Повтор','Save':'Сохранить','Load':'Загрузить','Delete preset':'Удалить пресет',
+    'Relaxed':'Медленно','Balanced':'Сбалансированно','Active':'Активно','Settings':'Настройки','Appearance':'Оформление','Light':'Светлая','Dark':'Тёмная',
+    'Save defaults':'Сохранить настройки','Automation Hub':'Центр автоматизации','Help & FAQ':'Помощь и FAQ','Help':'Помощь','Back to app':'Назад в приложение',
+    'Ready':'Готово','Running in this tab':'Работает на этой вкладке','Refreshing this tab':'Обновление этой вкладки','Start refreshing':'Начать обновление','Start sequence':'Запустить последовательность',
+    'Record Actions':'Записать действия','Stop recording':'Остановить запись','Profile name':'Название профиля','Preset name':'Название пресета',
+    'Search workflows…':'Поиск сценариев…','Search templates':'Поиск шаблонов','All templates':'Все шаблоны','Run History':'История запусков','Overview':'Обзор','Workflows':'Сценарии','Templates':'Шаблоны',
+    'Selected tab':'Выбранная вкладка','Available tabs…':'Доступные вкладки…','Local by design':'Локальная работа','Different Tabs. Different Actions.':'Разные вкладки. Разные действия.',
+    'Workspace':'Рабочая область','All features available':'Все функции доступны','Skip to workspace':'Перейти к рабочей области',
+    'Opening your workspace…':'Открываем рабочую область…','Loading local workflows and diagnostics.':'Загружаем локальные сценарии и диагностику.',
+    'Change language':'Сменить язык','Language':'Язык интерфейса','Choose the language for AutoMate.':'Выберите язык интерфейса AutoMate.',
+    'English':'English','Русский':'Русский','Current language':'Текущий язык',
+    'Click':'Клик','Key press':'Нажатие клавиши','Wait':'Ожидание','Scroll':'Прокрутка','Text':'Текст','Condition':'Условие',
+    'Enable second key':'Включить вторую клавишу','Enable third key':'Включить третью клавишу','Key':'Клавиша','Interval':'Интервал','Rate':'Частота',
+    'Step':'Шаг','clicks':'кликов','presses':'нажатий','refreshes':'обновлений','scrolls':'прокруток','actions':'действий',
+    'Pause workflow':'Приостановить сценарий','Stop workflow':'Остановить сценарий','Skip step':'Пропустить шаг','Retry':'Повторить',
+    'Search run history':'Поиск истории запусков','Search workflow, status or error…':'Поиск сценария, статуса или ошибки…',
+    'Before':'До','After':'После','Close dialog':'Закрыть окно','Dismiss notification':'Скрыть уведомление',
+    'Choose JSON file':'Выбрать файл JSON','Import workflow template':'Импорт шаблона сценария',
+    'Save the current sequence as a new profile':'Сохранить текущую последовательность как новый профиль',
+    'The first reload starts after':'Первая перезагрузка начнётся через',
+    'Key remains down until stopped':'Клавиша удерживается до остановки',
+    'Minimum interval is 100 ms':'Минимальный интервал — 100 мс',
+    'Use Tap to enable priority key bursts.':'Выберите «Нажатие», чтобы включить приоритетные серии клавиш.',
+    'Record position prepares the debugging bar, then lets you click the exact spot on the webpage.':'Запись позиции подготовит панель отладки, затем нажмите точное место на веб-странице.',
+    'Scroll is locked to this tab. Direction, speed and stop condition are independent per tab.':'Прокрутка выполняется только на этой вкладке. Направление, скорость и условие остановки задаются отдельно.',
+    'Input stays in this tab. During priority bursts, the First key pauses; Second and Third run sequentially.':'Ввод выполняется на этой вкладке. Во время приоритетной серии первая клавиша приостанавливается, вторая и третья выполняются по очереди.',
+    'Element targets follow their position on the page; fixed point uses viewport coordinates.':'Элементы отслеживают своё положение на странице; фиксированная точка использует координаты окна.',
+    'Moves with your pointer on this page; when you switch tabs, clicks stay at its last position.':'Следует за указателем на этой странице. При переключении вкладки используется последняя известная позиция.',
+    '10,000 ms = 10 seconds. Stops with a message if no unique match appears.':'10 000 мс = 10 секунд. Если уникальный элемент не найден, появится сообщение.',
+    'Automation Hub · AutoTabClicker':'Центр автоматизации · AutoMate',
+    'AutoTabClicker · Automation Hub':'AutoMate · Центр автоматизации'
+  };
+  const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
+  let language = 'en';
+  const originalText = new WeakMap(), originalAttrs = new WeakMap();
+  const translate = value => {
+    if(language !== 'ru') return reverse[value] || value;
+    return translations[value] || value;
+  };
+  function localize(root=document) {
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())) {
+      if(!originalText.has(node)) originalText.set(node,node.nodeValue);
+      const source=originalText.get(node).trim();
+      if(!source) continue;
+      const leading=originalText.get(node).match(/^\s*/)?.[0]||'';
+      const trailing=originalText.get(node).match(/\s*$/)?.[0]||'';
+      const value=translate(source);
+      const next=leading+value+trailing;
+      if(node.nodeValue!==next) node.nodeValue=next;
+    }
+    const elements=root.nodeType===1?[root,...root.querySelectorAll('*')]:[...root.querySelectorAll('*')];
+    for(const el of elements) for(const attr of ['title','aria-label','placeholder','alt']) {
+      if(!el.hasAttribute?.(attr)) continue;
+      let saved=originalAttrs.get(el); if(!saved){saved={};originalAttrs.set(el,saved);}
+      if(saved[attr]===undefined) saved[attr]=el.getAttribute(attr);
+      const value=translate(saved[attr]); if(el.getAttribute(attr)!==value) el.setAttribute(attr,value);
+    }
+    document.documentElement.lang=language==='ru'?'ru':'en';
+    const current=document.getElementById('languageCurrent'); if(current) current.textContent=language==='ru'?'Русский':'English';
+  }
+  function showPicker() {
+    if(document.getElementById('languageBackdrop')) return;
+    const backdrop=document.createElement('div');backdrop.className='language-backdrop';backdrop.id='languageBackdrop';
+    backdrop.innerHTML='<section class="language-dialog" role="dialog" aria-modal="true" aria-labelledby="languageTitle"><div class="language-dialog-head"><div><h2 id="languageTitle">Language</h2><p>Choose the language for AutoMate.</p></div><button class="language-close" type="button" aria-label="Close dialog">×</button></div><button class="language-option" type="button" data-language="en"><span class="language-flag">🇺🇸</span><span class="language-option-copy"><strong>English</strong><small>English</small></span><span class="language-check"></span></button><button class="language-option" type="button" data-language="ru"><span class="language-flag">🇷🇺</span><span class="language-option-copy"><strong>Русский</strong><small>Русский</small></span><span class="language-check"></span></button></section>';
+    document.body.append(backdrop);
+    const close=()=>backdrop.remove();
+    backdrop.addEventListener('click',e=>{if(e.target===backdrop||e.target.closest('.language-close'))close();});
+    backdrop.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',async()=>{
+      language=button.dataset.language;
+      await chrome.storage.local.set({[KEY]:language}).catch(()=>{});
+      localize(document); close();
+    }));
+    backdrop.querySelectorAll('[data-language]').forEach(button=>{button.querySelector('.language-check').textContent=button.dataset.language===language?'✓':'';});
+    localize(backdrop);
+  }
+  async function init() {
+    try { const saved=await chrome.storage.local.get(KEY); language=saved[KEY]==='ru'?'ru':'en'; } catch(_) {}
+    localize(document);
+    const button=document.getElementById('languageToggle');
+    if(button) button.addEventListener('click',showPicker);
+    const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList')for(const node of record.addedNodes)if(node.nodeType===1||node.nodeType===3)localize(node);else if(record.type==='characterData')localize(record.target.parentElement||document);}});
+    observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
+})();
