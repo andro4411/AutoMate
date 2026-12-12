@@ -129,7 +129,7 @@ function renderIntervalPresets(){
   const ms=getInterval();
   if(lastPrimaryIntervalMs!==null&&lastPrimaryIntervalMs!==ms)intervalPresetCustom=false;
   lastPrimaryIntervalMs=ms;
-  const choice=intervalPresetCustom?'custom':[100,300,1000].includes(ms)?String(ms):'custom';
+  const choice=intervalPresetCustom?'custom':[10,50,100,300,1000].includes(ms)?String(ms):'custom';
   document.querySelectorAll('[data-interval-preset]').forEach(button=>{
     const selected=button.dataset.intervalPreset===choice;
     button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
@@ -199,7 +199,7 @@ function render(){if(!config || !state)return;
     }
     const ms=getExtraInterval(name);
     $(hint).textContent=config.action==='hold' ? 'Use Tap to enable priority key bursts.' :
-      ms<100?'Minimum priority interval is 100 ms.':
+      ms<10?'Minimum priority interval is 10 ms.':
       'Every '+durationLabel(ms)+': pause First, press '+keyLabel(v.key)+' × '+v.count+
       ' (spacing '+durationLabel(getInterval())+'), then resume First.';
   }
@@ -228,7 +228,7 @@ function render(){if(!config || !state)return;
   $('#pickedLabel').textContent=config.click.label ? 'Picked: '+config.click.label:'';
   const ms=getInterval();
   const isHold=config.mode==='key'&&config.action==='hold';
-  $('#rateHint').textContent=isHold?'Key remains down until stopped':ms<100?'Minimum interval is 100 ms':'≈ '+(1000/ms).toFixed(ms<1000?1:2)+' '+(config.mode==='click'?'clicks':'presses')+' per second';
+  $('#rateHint').textContent=isHold?'Key remains down until stopped':ms<10?'Minimum interval is 10 ms':'≈ '+(1000/ms).toFixed(ms<1000?1:2)+' '+(config.mode==='click'?'clicks':'presses')+' per second';
   $('#rateLabel').textContent=isSequence?'Step':isScroll||isRefresh?'Interval':'Rate';
   $('#rate').textContent=isRefresh?(isRunningHere()&&matchesRefreshSession&&state.refreshIntervalMs?durationLabel(state.refreshIntervalMs):config.refresh.random?durationLabel(config.refresh.minMs)+'–'+durationLabel(config.refresh.maxMs):durationLabel(config.refresh.intervalMs)):isScroll ? (config.scroll.smoothRandom?'Smooth · '+(config.scroll.smoothSpeed||'balanced'):(config.scroll.random?config.scroll.minMs+'–'+config.scroll.maxMs+' ms':config.scroll.intervalMs+' ms')) : isSequence ? (state.seqStepIndex>=0 ? (state.seqStepIndex+1)+' / '+config.sequence.steps.length:'—'):isHold?'—':ms ? (1000/ms).toFixed(ms<1000?1:2)+' / s':'—';
   $('#totalLabel').textContent=isRefresh?'refreshes':isScroll?'scrolls':isSequence?'actions':config.mode==='click'?'clicks':'presses';
@@ -516,7 +516,7 @@ for(const [selector,type] of [['#seqAddClick','click'],['#seqAddSmart','smart'],
 $('#seqClear').addEventListener('click',()=>modify(()=>{config.sequence.steps=[];}));
 $('#seqRepeat').addEventListener('change',()=>modify(()=>{config.sequence.repeat=$('#seqRepeat').value;}));
 $('#seqCycles').addEventListener('change',()=>modify(()=>{config.sequence.cycles=cap($('#seqCycles').value,1,100000,3);}));
-$('#seqGap').addEventListener('change',()=>modify(()=>{config.sequence.gapMs=cap($('#seqGap').value,100,3600000,1000);}));
+$('#seqGap').addEventListener('change',()=>modify(()=>{config.sequence.gapMs=cap($('#seqGap').value,10,3600000,1000);}));
 function renderProfiles(){
   const select=$('#seqProfiles'),current=select.value;
   select.replaceChildren(new Option('Saved profiles…',''));
@@ -601,7 +601,7 @@ function showRateNotice(message){
 $('#collapsedAction').addEventListener('click',()=>$('#toggle').click());
 // Auto Scroll controls are included for all users.
 document.querySelectorAll('[data-scroll-direction]').forEach(b=>b.addEventListener('click',()=>modify(()=>{config.scroll.direction=b.dataset.scrollDirection;})));
-for(const [id,key,min,max,defaultValue] of [['scrollSteps','steps',1,30,3],['scrollInterval','intervalMs',100,3600000,1000],['scrollMin','minMs',100,3600000,700],['scrollMax','maxMs',100,3600000,1400],['scrollDelay','delayMs',0,3600000,0],['scrollCycles','cycles',1,1000000,100]]) {
+for(const [id,key,min,max,defaultValue] of [['scrollSteps','steps',1,30,3],['scrollInterval','intervalMs',10,3600000,1000],['scrollMin','minMs',10,3600000,700],['scrollMax','maxMs',10,3600000,1400],['scrollDelay','delayMs',0,3600000,0],['scrollCycles','cycles',1,1000000,100]]) {
   $('#'+id).addEventListener('change',()=>modify(()=>{config.scroll[key]=cap($('#'+id).value,min,max,defaultValue);}));
 }
 $('#scrollTarget').addEventListener('change',()=>modify(()=>{config.scroll.target=$('#scrollTarget').value;}));
