@@ -16,19 +16,83 @@ const modeBtns=[...document.querySelectorAll('[data-mode]')];
 const THEME_KEY='uiTheme';
 const COLLAPSE_KEY='popupCollapsed';
 const SHORTCUTS_KEY='customShortcuts';
-const DESKTOP_DEVICE_PROFILES=[
-  {id:"win11",name:"Windows 11 Desktop",platform:"windows"},
-  {id:"win11-workstation",name:"Windows 11 Workstation",platform:"windows"},
-  {id:"win11-gaming",name:"Windows 11 Gaming PC",platform:"windows"},
-  {id:"win10",name:"Windows 10 Desktop",platform:"windows"},
-  {id:"mac-mini",name:"Apple Mac mini",platform:"mac"},
-  {id:"imac",name:"Apple iMac",platform:"mac"},
-  {id:"mac-studio",name:"Apple Mac Studio",platform:"mac"},
-  {id:"ubuntu",name:"Ubuntu Desktop / Workstation",platform:"linux"},
-  {id:"fedora",name:"Fedora Workstation",platform:"linux"},
-  {id:"debian",name:"Debian Desktop",platform:"linux"},
-  {id:"arch",name:"Arch Linux Desktop",platform:"linux"}
+const makeDeviceProfiles=(platform,type,entries)=>entries.map(([id,name,model,width,height,dpr,osVersion])=>({id,name,model,platform,type,width,height,dpr,osVersion}));
+const DEVICE_PROFILE_GROUPS=[
+ {label:"Windows PCs",items:makeDeviceProfiles("windows","desktop",[
+  ["win11","Windows 11 Desktop","","1365","768",1,"10.0"],["win11-workstation","Windows 11 Workstation","","1440","900",1,"10.0"],["win11-gaming","Windows 11 Gaming PC","","1920","1080",1,"10.0"],["win10","Windows 10 Desktop","","1365","768",1,"10.0"]
+ ])},
+ {label:"Apple Mac desktops",items:makeDeviceProfiles("mac","desktop",[
+  ["mac-mini","Apple Mac mini","","1440","900",2,"15.0"],["imac","Apple iMac","","1470","956",2,"15.0"],["mac-studio","Apple Mac Studio","","1728","1117",2,"15.0"]
+ ])},
+ {label:"Linux desktops",items:makeDeviceProfiles("linux","desktop",[
+  ["ubuntu","Ubuntu Desktop / Workstation","","1365","768",1,"0.0"],["fedora","Fedora Workstation","","1440","900",1,"0.0"],["debian","Debian Desktop","","1365","768",1,"0.0"],["arch","Arch Linux Desktop","","1440","900",1,"0.0"]
+ ])},
+ {label:"Samsung Galaxy S series",items:makeDeviceProfiles("android","mobile",[
+  ["s26-ultra","Samsung Galaxy S26 Ultra","SM-S948B",384,854,3,"16"],["s26-plus","Samsung Galaxy S26+","SM-S946B",384,854,3,"16"],["s26","Samsung Galaxy S26","SM-S941B",384,854,3,"16"],
+  ["s25-ultra","Samsung Galaxy S25 Ultra","SM-S938B",384,854,3,"16"],["s25-edge","Samsung Galaxy S25 Edge","SM-S937B",384,854,3,"16"],["s25-plus","Samsung Galaxy S25+","SM-S936B",384,854,3,"16"],["s25","Samsung Galaxy S25","SM-S931B",384,854,3,"16"],
+  ["s24-ultra","Samsung Galaxy S24 Ultra","SM-S928B",384,854,3,"15"],["s24-plus","Samsung Galaxy S24+","SM-S926B",384,854,3,"15"],["s24","Samsung Galaxy S24","SM-S921B",384,854,3,"15"],["s24-fe","Samsung Galaxy S24 FE","SM-S721B",384,854,3,"15"],
+  ["s23-ultra","Samsung Galaxy S23 Ultra","SM-S918B",384,854,3,"14"],["s23-plus","Samsung Galaxy S23+","SM-S916B",384,854,3,"14"],["s23","Samsung Galaxy S23","SM-S911B",384,854,3,"14"],["s23-fe","Samsung Galaxy S23 FE","SM-S711B",384,854,3,"14"],
+  ["s22-ultra","Samsung Galaxy S22 Ultra","SM-S908B",384,854,3,"13"],["s22-plus","Samsung Galaxy S22+","SM-S906B",384,854,3,"13"],["s22","Samsung Galaxy S22","SM-S901B",384,854,3,"13"]
+ ])},
+ {label:"Samsung Galaxy Z series",items:makeDeviceProfiles("android","mobile",[
+  ["z-fold7","Samsung Galaxy Z Fold7","SM-F966B",344,882,3,"16"],["z-flip7","Samsung Galaxy Z Flip7","SM-F766B",360,800,3,"16"],["z-flip7-fe","Samsung Galaxy Z Flip7 FE","SM-F761B",360,800,3,"16"],
+  ["z-fold6","Samsung Galaxy Z Fold6","SM-F956B",344,882,3,"15"],["z-flip6","Samsung Galaxy Z Flip6","SM-F741B",360,800,3,"15"],["z-fold5","Samsung Galaxy Z Fold5","SM-F946B",344,882,3,"14"],["z-flip5","Samsung Galaxy Z Flip5","SM-F731B",360,800,3,"14"]
+ ])},
+ {label:"Samsung Galaxy A series",items:makeDeviceProfiles("android","mobile",[
+  ["a56","Samsung Galaxy A56 5G","SM-A566B",384,854,2.75,"16"],["a55","Samsung Galaxy A55 5G","SM-A556B",384,854,2.75,"15"],["a54","Samsung Galaxy A54 5G","SM-A546B",384,854,2.75,"14"],
+  ["a36","Samsung Galaxy A36 5G","SM-A366B",384,854,2.75,"16"],["a35","Samsung Galaxy A35 5G","SM-A356B",384,854,2.75,"15"],["a34","Samsung Galaxy A34 5G","SM-A346B",384,854,2.75,"14"],
+  ["a26","Samsung Galaxy A26 5G","SM-A266B",384,854,2.75,"16"],["a25","Samsung Galaxy A25 5G","SM-A256B",384,854,2.75,"15"],["a24","Samsung Galaxy A24","SM-A245F",384,854,2.75,"14"],
+  ["a16","Samsung Galaxy A16 5G","SM-A166B",384,854,2.75,"15"],["a15","Samsung Galaxy A15 5G","SM-A156B",384,854,2.75,"14"],["a06","Samsung Galaxy A06","SM-A065F",360,800,2,"14"]
+ ])},
+ {label:"Samsung Galaxy M series",items:makeDeviceProfiles("android","mobile",[
+  ["m56","Samsung Galaxy M56 5G","SM-M566B",384,854,2.75,"16"],["m55","Samsung Galaxy M55 5G","SM-M556B",384,854,2.75,"15"],["m35","Samsung Galaxy M35 5G","SM-M356B",384,854,2.75,"14"],["m15","Samsung Galaxy M15 5G","SM-M156B",360,800,2.5,"14"]
+ ])},
+ {label:"Apple iPhone 17 series",items:makeDeviceProfiles("ios","mobile",[
+  ["iphone17-pro-max","Apple iPhone 17 Pro Max","iPhone",440,956,3,"26.0"],["iphone17-pro","Apple iPhone 17 Pro","iPhone",402,874,3,"26.0"],["iphone17-air","Apple iPhone 17 Air","iPhone",402,874,3,"26.0"],["iphone17","Apple iPhone 17","iPhone",402,874,3,"26.0"]
+ ])},
+ {label:"Apple iPhone 16 series",items:makeDeviceProfiles("ios","mobile",[
+  ["iphone16-pro-max","Apple iPhone 16 Pro Max","iPhone",440,956,3,"26.0"],["iphone16-pro","Apple iPhone 16 Pro","iPhone",402,874,3,"26.0"],["iphone16-plus","Apple iPhone 16 Plus","iPhone",430,932,3,"26.0"],["iphone16","Apple iPhone 16","iPhone",393,852,3,"26.0"],["iphone16e","Apple iPhone 16e","iPhone",390,844,3,"26.0"]
+ ])},
+ {label:"Apple iPhone 15 series",items:makeDeviceProfiles("ios","mobile",[
+  ["iphone15-pro-max","Apple iPhone 15 Pro Max","iPhone",430,932,3,"26.0"],["iphone15-pro","Apple iPhone 15 Pro","iPhone",393,852,3,"26.0"],["iphone15-plus","Apple iPhone 15 Plus","iPhone",430,932,3,"26.0"],["iphone15","Apple iPhone 15","iPhone",393,852,3,"26.0"]
+ ])},
+ {label:"Apple iPhone 14 / 13 / 12",items:makeDeviceProfiles("ios","mobile",[
+  ["iphone14-pro-max","Apple iPhone 14 Pro Max","iPhone",430,932,3,"26.0"],["iphone14-pro","Apple iPhone 14 Pro","iPhone",393,852,3,"26.0"],["iphone14-plus","Apple iPhone 14 Plus","iPhone",428,926,3,"26.0"],["iphone14","Apple iPhone 14","iPhone",390,844,3,"26.0"],
+  ["iphone13-pro-max","Apple iPhone 13 Pro Max","iPhone",428,926,3,"26.0"],["iphone13-pro","Apple iPhone 13 Pro","iPhone",390,844,3,"26.0"],["iphone13","Apple iPhone 13","iPhone",390,844,3,"26.0"],["iphone13-mini","Apple iPhone 13 mini","iPhone",375,812,3,"26.0"],
+  ["iphone12-pro-max","Apple iPhone 12 Pro Max","iPhone",428,926,3,"26.0"],["iphone12","Apple iPhone 12","iPhone",390,844,3,"26.0"]
+ ])},
+ {label:"Google Pixel",items:makeDeviceProfiles("android","mobile",[
+  ["pixel10-pro-xl","Google Pixel 10 Pro XL","Pixel 10 Pro XL",448,998,3,"16"],["pixel10-pro","Google Pixel 10 Pro","Pixel 10 Pro",412,915,3,"16"],["pixel10","Google Pixel 10","Pixel 10",412,915,3,"16"],
+  ["pixel9-pro-xl","Google Pixel 9 Pro XL","Pixel 9 Pro XL",448,998,3,"16"],["pixel9-pro","Google Pixel 9 Pro","Pixel 9 Pro",412,915,3,"16"],["pixel9","Google Pixel 9","Pixel 9",412,915,3,"16"],["pixel8-pro","Google Pixel 8 Pro","Pixel 8 Pro",412,915,3,"15"],["pixel8","Google Pixel 8","Pixel 8",412,915,3,"15"]
+ ])},
+ {label:"Xiaomi / Redmi",items:makeDeviceProfiles("android","mobile",[
+  ["xiaomi15-ultra","Xiaomi 15 Ultra","25010PN30G",393,873,3,"16"],["xiaomi15","Xiaomi 15","25010PN30G",393,873,3,"16"],["xiaomi14t-pro","Xiaomi 14T Pro","2407FPN8EG",393,873,3,"15"],["xiaomi14","Xiaomi 14","23127PN0CG",393,873,3,"15"],
+  ["redmi-note14-pro","Redmi Note 14 Pro 5G","24090RA29G",393,873,2.75,"15"],["redmi-note14","Redmi Note 14 5G","24094RAD4G",393,873,2.75,"15"]
+ ])},
+ {label:"OnePlus / Motorola / Honor / OPPO / vivo",items:makeDeviceProfiles("android","mobile",[
+  ["oneplus13","OnePlus 13","CPH2653",412,915,3,"16"],["oneplus13r","OnePlus 13R","CPH2645",412,915,3,"16"],["oneplus12","OnePlus 12","CPH2581",412,915,3,"15"],
+  ["motorola-edge60","Motorola Edge 60 Pro","XT2507",393,873,2.75,"16"],["motorola-razr60","Motorola Razr 60 Ultra","XT2551",393,873,3,"16"],
+  ["honor-magic7","HONOR Magic7 Pro","PRA-AN00",412,915,3,"15"],["honor-400","HONOR 400 Pro","DNP-NX9",412,915,3,"16"],
+  ["oppo-findx8","OPPO Find X8 Pro","CPH2659",412,915,3,"15"],["oppo-reno13","OPPO Reno13 Pro","CPH2697",393,873,2.75,"15"],
+  ["vivo-x200","vivo X200 Pro","V2405A",412,915,3,"15"]
+ ])},
+ {label:"Apple iPad Pro",items:makeDeviceProfiles("ios","tablet",[
+  ["ipad-pro-13","Apple iPad Pro 13-inch","iPad",1032,1376,2,"26.0"],["ipad-pro-11","Apple iPad Pro 11-inch","iPad",834,1210,2,"26.0"]
+ ])},
+ {label:"Apple iPad Air / mini / iPad",items:makeDeviceProfiles("ios","tablet",[
+  ["ipad-air-13","Apple iPad Air 13-inch","iPad",1024,1366,2,"26.0"],["ipad-air-11","Apple iPad Air 11-inch","iPad",820,1180,2,"26.0"],["ipad-mini","Apple iPad mini","iPad",744,1133,2,"26.0"],["ipad-11","Apple iPad 11th generation","iPad",820,1180,2,"26.0"],["ipad-10","Apple iPad 10th generation","iPad",820,1180,2,"26.0"]
+ ])},
+ {label:"Samsung Galaxy Tab S series",items:makeDeviceProfiles("android","tablet",[
+  ["tab-s11-ultra","Samsung Galaxy Tab S11 Ultra","SM-X936B",1280,1840,2,"16"],["tab-s11","Samsung Galaxy Tab S11","SM-X736B",800,1280,2,"16"],["tab-s10-ultra","Samsung Galaxy Tab S10 Ultra","SM-X926B",1280,1840,2,"15"],["tab-s10-plus","Samsung Galaxy Tab S10+","SM-X826B",800,1280,2,"15"],["tab-s10-fe","Samsung Galaxy Tab S10 FE","SM-X526B",800,1280,2,"15"],
+  ["tab-s9-ultra","Samsung Galaxy Tab S9 Ultra","SM-X916B",1280,1840,2,"14"],["tab-s9-plus","Samsung Galaxy Tab S9+","SM-X816B",800,1280,2,"14"],["tab-s9","Samsung Galaxy Tab S9","SM-X716B",800,1280,2,"14"],["tab-s9-fe","Samsung Galaxy Tab S9 FE","SM-X516B",800,1280,2,"14"],
+  ["tab-s8-ultra","Samsung Galaxy Tab S8 Ultra","SM-X906B",1280,1840,2,"13"],["tab-s8-plus","Samsung Galaxy Tab S8+","SM-X806B",800,1280,2,"13"],["tab-s8","Samsung Galaxy Tab S8","SM-X706B",800,1280,2,"13"]
+ ])},
+ {label:"Samsung Galaxy Tab A series",items:makeDeviceProfiles("android","tablet",[
+  ["tab-a11-plus","Samsung Galaxy Tab A11+","SM-X236B",800,1280,2,"16"],["tab-a11","Samsung Galaxy Tab A11","SM-X136B",800,1280,2,"16"],["tab-a9-plus","Samsung Galaxy Tab A9+","SM-X216B",800,1280,2,"14"],["tab-a9","Samsung Galaxy Tab A9","SM-X116B",600,960,2,"14"]
+ ])}
 ];
+const DEVICE_PROFILES=DEVICE_PROFILE_GROUPS.flatMap(group=>group.items);
+
 const DESKTOP_BROWSERS={
   chrome:{name:"Google Chrome",versions:[{value:"159",engineVersion:"159",label:"159 · Current Stable"},{value:"158",engineVersion:"158",label:"158 · Previous Stable"},{value:"157",engineVersion:"157",label:"157 · Older Stable"}]},
   edge:{name:"Microsoft Edge",versions:[{value:"159",engineVersion:"159",label:"159 · Current Stable"},{value:"158",engineVersion:"158",label:"158 · Previous Stable"},{value:"157",engineVersion:"157",label:"157 · Older Stable"}]},
@@ -894,21 +958,20 @@ for(const button of document.querySelectorAll('[data-settings-theme]')){
   button.addEventListener('click',()=>void applyTheme(button.dataset.settingsTheme));
 }
 
-function getDesktopProfile(id){return DESKTOP_DEVICE_PROFILES.find(item=>item.id===id)||null;}
+function getDeviceProfile(id){return DEVICE_PROFILES.find(item=>item.id===id)||null;}
 function renderDevicePicker(){
   const native=$('#desktopProfile'),menu=$('#devicePickerMenu'),trigger=$('#devicePickerTrigger');
   if(!native||!menu||!trigger)return;
-  menu.replaceChildren();
-  function addOption(option){
-    const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=option.value;button.textContent=option.textContent;
-    button.addEventListener('click',()=>{native.value=option.value;window.updateDevicePicker?.();updateBrowserCompatibility();trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
-    menu.append(button);
-  }
-  for(const child of [...native.children]){
-    if(child.tagName==='OPTGROUP'){
-      const group=document.createElement('div');group.className='device-picker-group';group.textContent=child.label;menu.append(group);
-      for(const option of [...child.children])addOption(option);
-    }else if(child.tagName==='OPTION')addOption(child);
+  native.replaceChildren();menu.replaceChildren();
+  for(const groupData of DEVICE_PROFILE_GROUPS){
+    const group=document.createElement('optgroup');group.label=groupData.label;native.append(group);
+    const heading=document.createElement('div');heading.className='device-picker-group';heading.textContent=groupData.label;menu.append(heading);
+    for(const item of groupData.items){
+      const option=document.createElement('option');option.value=item.id;option.textContent=item.name;group.append(option);
+      const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=item.id;button.textContent=item.name;
+      button.addEventListener('click',()=>{native.value=item.id;window.updateDevicePicker?.();updateBrowserCompatibility();trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
+      menu.append(button);
+    }
   }
   window.updateDevicePicker=()=>{
     const selected=native.selectedOptions[0];$('#devicePickerValue').textContent=selected?.textContent||'Windows 11 Desktop';
@@ -919,10 +982,18 @@ function renderDevicePicker(){
   window.updateDevicePicker();
 }
 function updateBrowserCompatibility(){
-  const browser=$('#browserProfile'),device=getDesktopProfile($('#desktopProfile')?.value);
-  const safari=[...browser.options].find(option=>option.value==='safari');
-  if(safari)safari.disabled=device?.platform!=='mac';
-  if(safari?.disabled&&browser.value==='safari')browser.value='chrome';
+  const device=getDeviceProfile($('#desktopProfile')?.value);
+  const mobile=!!device&&device.type!=='desktop';
+  const browser=$('#browserProfile'),version=$('#browserVersion');
+  $('#browserLabel').hidden=mobile;$('#browserVersionLabel').hidden=mobile;
+  browser.hidden=mobile;version.hidden=mobile;
+  browser.disabled=mobile;version.disabled=mobile;
+  if(mobile)browser.value=device.platform==='ios'?'safari':'chrome';
+  else{
+    const safari=[...browser.options].find(option=>option.value==='safari');
+    if(safari)safari.disabled=device?.platform!=='mac';
+    if(safari?.disabled&&browser.value==='safari')browser.value='chrome';
+  }
   renderBrowserVersions();
 }
 function renderBrowserVersions(selectedVersion=null){
@@ -942,21 +1013,23 @@ async function refreshDeviceProfileUI(){
   try{
     const saved=(await chrome.storage.local.get('globalDesktopBrowserProfile')).globalDesktopBrowserProfile;
     const deviceId=saved?.id||'win11';
-    select.value=getDesktopProfile(deviceId)?deviceId:'win11';window.updateDevicePicker?.();
+    select.value=getDeviceProfile(deviceId)?deviceId:'win11';window.updateDevicePicker?.();
     $('#browserProfile').value=DESKTOP_BROWSERS[saved?.browser]?saved.browser:'chrome';
     updateBrowserCompatibility();renderBrowserVersions(saved?.version||null);
-  }catch(e){feedback.textContent='Could not read saved desktop profile: '+e.message;}
+  }catch(e){feedback.textContent='Could not read saved device profile: '+e.message;}
 }
 $('#deviceApply').addEventListener('click',async()=>{
-  const device=getDesktopProfile($('#desktopProfile').value),browser=$('#browserProfile').value;
-  const versionSelect=$('#browserVersion'),version=versionSelect.value;
-  const selectedVersion=DESKTOP_BROWSERS[browser]?.versions.find(item=>item.value===version);
+  const device=getDeviceProfile($('#desktopProfile').value),mobile=!!device&&device.type!=='desktop';
+  const browser=mobile?(device.platform==='ios'?'safari':'chrome'):$('#browserProfile').value;
+  const versionSelect=$('#browserVersion');
+  const version=mobile?(browser==='safari'?'27.2':'159'):versionSelect.value;
+  const selectedVersion=DESKTOP_BROWSERS[browser]?.versions.find(item=>item.value===version)||DESKTOP_BROWSERS[browser]?.versions[0];
   const feedback=$('#deviceFeedback'),button=$('#deviceApply');
   if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
-  if(!device||!selectedVersion){feedback.textContent='Choose a valid desktop and browser version.';return;}
-  button.disabled=true;feedback.textContent='Applying desktop browser profile…';
+  if(!device||!selectedVersion){feedback.textContent='Choose a valid device and browser profile.';return;}
+  button.disabled=true;feedback.textContent='Applying device profile…';
   try{
-    const profile={...device,browser,version,engineVersion:selectedVersion.engineVersion,name:device.name+' · '+DESKTOP_BROWSERS[browser].name+' '+version};
+    const profile={...device,browser,version,engineVersion:selectedVersion.engineVersion,name:device.name+' · '+(mobile?(browser==='safari'?'Safari':'Chrome'):DESKTOP_BROWSERS[browser].name+' '+version)};
     const result=await send({type:'SET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id,profile});
     feedback.textContent=profile.name+' applied to '+(result.applied||0)+' open tabs. Reload already-open pages once; new tabs will use it automatically.';
   }catch(e){feedback.textContent='Could not apply profile: '+e.message;}
@@ -964,11 +1037,11 @@ $('#deviceApply').addEventListener('click',async()=>{
 });
 $('#deviceReset').addEventListener('click',async()=>{
   const feedback=$('#deviceFeedback'),button=$('#deviceReset');if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
-  button.disabled=true;feedback.textContent='Restoring the browser profile…';
+  button.disabled=true;feedback.textContent='Restoring the default profile…';
   try{
     await send({type:'RESET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id});
     $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();updateBrowserCompatibility();
-    feedback.textContent='Default desktop browser profile restored. Reload the page.';
+    feedback.textContent='Default desktop profile restored. Reload the page.';
   }catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
 });
