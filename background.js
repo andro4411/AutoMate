@@ -2047,8 +2047,6 @@ chrome.runtime.onStartup.addListener(async()=>{
   if(saved?.id)await applyGlobalMobileProfileToOpenTabs(saved);
 });
 chrome.runtime.onInstalled.addListener(async()=>{
-  // Remove settings left by the retired Chrome window-cycle feature.
-  await chrome.storage.local.remove('autoMateWindowCycle').catch(()=>{});
   const saved=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
   if(saved?.id)await applyGlobalMobileProfileToOpenTabs(saved);
 });
