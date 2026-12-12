@@ -942,7 +942,7 @@ function renderDevicePicker(){
 }
 async function refreshDeviceProfileUI(){
   const select=$('#deviceProfile'),feedback=$('#deviceFeedback');if(!select||!activeTab?.id)return;
-  try{const key='mobileDeviceProfile:'+activeTab.id;const saved=(await chrome.storage.local.get(key))[key]||'desktop';select.value=saved==='desktop'||getMobileDeviceProfile(saved)?saved:'desktop';window.updateDevicePicker?.();}
+  try{const saved=(await chrome.storage.local.get('globalMobileDeviceProfile')).globalMobileDeviceProfile?.id||'desktop';select.value=saved==='desktop'||getMobileDeviceProfile(saved)?saved:'desktop';window.updateDevicePicker?.();}
   catch(e){feedback.textContent='Could not read saved device profile: '+e.message;}
 }
 $('#deviceApply').addEventListener('click',async()=>{
@@ -952,14 +952,12 @@ $('#deviceApply').addEventListener('click',async()=>{
   try{
     if(selected==='desktop'){
       await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});
-      await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:'desktop'});
-      feedback.textContent='Desktop / Default restored. Reload the page.';
+      feedback.textContent='Desktop / Default restored across tabs. Reload already-open pages once.';
     }else{
       if(!profile)throw new Error('Choose a valid device profile.');
       const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\/(\d+)/)||[])[1]||'131';
       await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile:{...profile,chromeVersion}});
-      await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});
-      feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';
+      feedback.textContent=profile.name+' applied to all open tabs. Reload already-open pages once; new tabs will use it automatically.';
     }
   }catch(e){feedback.textContent='Could not apply profile: '+e.message;}
   finally{button.disabled=false;}
@@ -967,7 +965,7 @@ $('#deviceApply').addEventListener('click',async()=>{
 $('#deviceReset').addEventListener('click',async()=>{
   const feedback=$('#deviceFeedback'),button=$('#deviceReset');if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
   button.disabled=true;feedback.textContent='Restoring the browser profile…';
-  try{await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:'desktop'});$('#deviceProfile').value='desktop';window.updateDevicePicker?.();feedback.textContent='Desktop / Default restored. Reload the page.';}
+  try{await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});$('#deviceProfile').value='desktop';window.updateDevicePicker?.();feedback.textContent='Desktop / Default restored. Reload the page.';}
   catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
 });
