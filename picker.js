@@ -99,7 +99,7 @@
       };
       const setStatus=status=>{
         const color=status==='running'?'#00c853':'#ff1744';
-        ring.style.borderColor=color;center.style.background=color;
+        ring.style.setProperty('border-color',color,'important');center.style.setProperty('background',color,'important');
       };
       const cleanup=()=>{
         observer?.disconnect();resizeObserver?.disconnect();
@@ -108,7 +108,7 @@
         ring.remove();
         if(window.__autoMateTargetMarkerV1?.cleanup===cleanup)delete window.__autoMateTargetMarkerV1;
       };
-      observer=new MutationObserver(update);
+      observer=new MutationObserver(records=>{if(records.some(record=>record.target!==ring&&!ring.contains(record.target)))update();});
       observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true});
       document.addEventListener('scroll',update,true);window.addEventListener('resize',update);
       window.__autoMateTargetMarkerV1={setStatus,update,cleanup,updateSpec(next){current={...next};update();}};
