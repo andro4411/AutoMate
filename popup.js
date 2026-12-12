@@ -372,7 +372,7 @@ function smartSequenceFields(c){
   return `<div class="seq-smart-fields seq-wide"><label>Find by<select data-field="click.smart.by" aria-label="Smart detection method"><option value="text" ${v.by==='text'?'selected':''}>Button text</option><option value="selector" ${v.by==='selector'?'selected':''}>CSS selector</option></select></label>`+
     (v.by==='selector'?`<label>CSS selector<input type="text" data-field="click.selector" value="${safeHtml(c.selector)}" maxlength="1000" placeholder="#continue" aria-label="Smart element CSS selector"></label>`:
     `<label>Button text<input type="text" data-field="click.smart.text" value="${safeHtml(v.text)}" maxlength="200" placeholder="Continue" aria-label="Smart button text"></label><label>Match<select data-field="click.smart.match" aria-label="Smart text match"><option value="exact" ${v.match==='exact'?'selected':''}>Exact text</option><option value="contains" ${v.match==='contains'?'selected':''}>Contains</option></select></label>`)+
-    `<label>Timeout (ms)${intInput('click.smart.timeoutMs',v.timeoutMs,100,600000,'seq-mid')}</label></div>`;
+    `<label>Timeout (ms)${intInput('click.smart.timeoutMs',v.timeoutMs,10,600000,'seq-mid')}</label></div>`;
 }
 const conditionLabels={exists:'Element exists',notExists:'Element does not exist',visible:'Element is visible',hidden:'Element is hidden',enabled:'Element is enabled',disabled:'Element is disabled',textMatches:'Text matches',textContains:'Text contains',textChanged:'Text changes',attributeMatches:'Attribute matches',urlChanged:'URL changes',urlMatches:'URL matches pattern',countChanged:'Element count changes',scrollThreshold:'Scroll reaches position',domStable:'DOM becomes stable'};
 function conditionSequenceFields(step){
@@ -385,13 +385,13 @@ function conditionSequenceFields(step){
     (targetNeeded?`<label>CSS selector<input type="text" data-field="condition.target" value="${safeHtml(c.target||'')}" maxlength="1000" placeholder="${c.type==='domStable'||c.type==='scrollThreshold'?'Optional: whole page':'#expected-element'}" aria-label="Wait target CSS selector"></label>`:'')+
     (c.type==='attributeMatches'?`<label>Attribute<input type="text" data-field="condition.attribute" value="${safeHtml(c.attribute||'')}" maxlength="80" placeholder="aria-expanded" aria-label="Expected attribute"></label>`:'')+
     (expectedNeeded?`<label>${c.type==='domStable'?'Stable for (ms)':c.type==='scrollThreshold'?'Scroll Y (px)':'Expected value'}<input type="text" data-field="condition.expected" value="${safeHtml(c.expected??'')}" maxlength="500" aria-label="Expected condition value"></label>`:'')+
-    `<label>Timeout (ms)${intInput('timeoutMs',step.timeoutMs||10000,100,600000,'seq-mid')}</label><label>Check every (ms)${intInput('pollMs',step.pollMs||250,100,5000,'seq-mid')}</label><label>On timeout<select data-field="onFailure" aria-label="On wait timeout">${[['pause','Pause workflow'],['stop','Stop workflow'],['skip','Skip step'],['retry','Retry with limit'],['intervene','Request review']].map(([value,label])=>`<option value="${value}" ${(step.onFailure||'pause')===value?'selected':''}>${label}</option>`).join('')}</select></label></div>`;
+    `<label>Timeout (ms)${intInput('timeoutMs',step.timeoutMs||10000,10,600000,'seq-mid')}</label><label>Check every (ms)${intInput('pollMs',step.pollMs||250,10,5000,'seq-mid')}</label><label>On timeout<select data-field="onFailure" aria-label="On wait timeout">${[['pause','Pause workflow'],['stop','Stop workflow'],['skip','Skip step'],['retry','Retry with limit'],['intervene','Request review']].map(([value,label])=>`<option value="${value}" ${(step.onFailure||'pause')===value?'selected':''}>${label}</option>`).join('')}</select></label></div>`;
 }
 function sequenceFields(step){
   if(step.type==='condition')return conditionSequenceFields(step);
   if(step.type==='checkpoint')return '<p class="seq-step-note seq-wide">Capture a local screenshot when this step runs. Enable screenshot consent in Automation Hub first.</p><button type="button" data-action="hub" class="outline-button">Open checkpoint settings</button>';
-  if(step.type==='wait')return `<label class="seq-label">Wait</label>${intInput('waitMs',step.waitMs,100,3600000,'seq-mid')}<span class="seq-label">ms</span>`;
-  const repeat=`<span class="seq-label">Times</span>${intInput('count',step.count,1,1000)}<span class="seq-label">Gap</span>${intInput('spacingMs',step.spacingMs,100,600000)}<span class="seq-label">ms</span>`;
+  if(step.type==='wait')return `<label class="seq-label">Wait</label>${intInput('waitMs',step.waitMs,10,3600000,'seq-mid')}<span class="seq-label">ms</span>`;
+  const repeat=`<span class="seq-label">Times</span>${intInput('count',step.count,1,1000)}<span class="seq-label">Gap</span>${intInput('spacingMs',step.spacingMs,10,600000)}<span class="seq-label">ms</span>`;
   const after=`<span class="seq-label">After</span>${intInput('afterMs',step.afterMs,0,600000)}<span class="seq-label">ms</span>`;
   if(step.type==='text')return `<label class="seq-wide seq-step-note">Target CSS selector (empty = focused field)<input type="text" class="seq-wide" data-field="click.selector" value="${safeHtml(step.click.selector)}" maxlength="1000" aria-label="Text target CSS selector" placeholder="#message or leave empty"></label><textarea class="seq-textarea seq-wide" data-field="text" maxlength="10000" aria-label="Text to enter" placeholder="Enter text to replay…">${safeHtml(step.text)}</textarea><label class="seq-mod"><input type="checkbox" data-field="replace" ${step.replace!==false?'checked':''}>Replace existing text</label><span class="seq-end"></span>${after}`;
   if(step.type==='scroll')return `<label class="seq-wide seq-step-note">Scroll container CSS selector (empty = page)<input type="text" class="seq-wide" data-field="scroll.selector" value="${safeHtml(step.scroll.selector)}" maxlength="1000" aria-label="Scroll container CSS selector" placeholder="Leave empty for the page"></label><span class="seq-label">X</span>${intInput('scroll.x',step.scroll.x,0,10000000,'seq-mid')}<span class="seq-label">Y</span>${intInput('scroll.y',step.scroll.y,0,10000000,'seq-mid')}<span class="seq-label">px</span><span class="seq-end"></span>${after}`;
@@ -436,11 +436,11 @@ function changeSeqField(step,field,value){
   const num=(v,min,max,fall)=>cap(v,min,max,fall);
   switch(field){
     case 'count':step.count=num(value,1,1000,1);break;
-    case 'spacingMs':step.spacingMs=num(value,100,600000,300);break;
+    case 'spacingMs':step.spacingMs=num(value,10,600000,300);break;
     case 'afterMs':step.afterMs=num(value,0,600000,300);break;
-    case 'waitMs':step.waitMs=num(value,100,3600000,1000);break;
-    case 'timeoutMs':step.timeoutMs=num(value,100,600000,10000);break;
-    case 'pollMs':step.pollMs=num(value,100,5000,250);break;
+    case 'waitMs':step.waitMs=num(value,10,3600000,1000);break;
+    case 'timeoutMs':step.timeoutMs=num(value,10,600000,10000);break;
+    case 'pollMs':step.pollMs=num(value,10,5000,250);break;
     case 'onFailure':step.onFailure=['pause','stop','retry','skip','intervene'].includes(value)?value:'pause';break;
     case 'condition.type':step.condition={type:conditionLabels[value]?value:'visible',target:step.condition?.target||'',expected:['domStable','scrollThreshold'].includes(value)?500:'',attribute:'',operator:'gte'};break;
     case 'condition.target':step.condition.target=String(value).slice(0,1000);break;
@@ -657,7 +657,7 @@ document.querySelectorAll('[data-target]').forEach(b=>b.addEventListener('click'
 for(const [id,field] of [['smartBy','by'],['smartText','text'],['smartMatch','match'],['smartTimeout','timeoutMs']]){
   $('#'+id).addEventListener('change',()=>modify(()=>{
     const smart=config.click.smart||(config.click.smart=smartDefaults());
-    smart[field]=field==='timeoutMs'?cap($('#'+id).value,100,600000,10000):field==='text'?$('#'+id).value.slice(0,200):$('#'+id).value;
+    smart[field]=field==='timeoutMs'?cap($('#'+id).value,10,600000,10000):field==='text'?$('#'+id).value.slice(0,200):$('#'+id).value;
   }));
 }
 updateCount('#hours','h',0,23);updateCount('#minutes','m',0,59);updateCount('#seconds','s',0,59);updateCount('#milliseconds','ms',0,999);
