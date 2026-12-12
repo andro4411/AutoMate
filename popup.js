@@ -671,7 +671,7 @@ document.querySelectorAll('[data-interval-preset]').forEach(button=>button.addEv
 for(const [id,key,fallback] of [['refreshInterval','intervalMs',30000],['refreshMin','minMs',10000],['refreshMax','maxMs',30000]]){
   $('#'+id).addEventListener('change',()=>modify(()=>{
     const c=config.refresh||(config.refresh=refreshDefaults());
-    c[key]=cap(Number($('#'+id).value)*1000,1000,86400000,fallback);
+    c[key]=cap(Number($('#'+id).value)*1000,10,86400000,fallback);
     if(c.minMs>c.maxMs){if(key==='minMs')c.maxMs=c.minMs;else if(key==='maxMs')c.minMs=c.maxMs;}
   }));
 }
