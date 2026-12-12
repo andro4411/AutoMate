@@ -1080,6 +1080,7 @@ function updateBrowserCompatibility(){
   const browser=$('#browserProfile'),version=$('#browserVersion');
   $('#browserLabel').hidden=mobile;$('#browserVersionLabel').hidden=mobile;
   $('#browserField').hidden=mobile;$('#browserVersionField').hidden=mobile;
+  const browserRow=$('#browserControlsRow');if(browserRow)browserRow.hidden=mobile;
   browser.hidden=mobile;version.hidden=mobile;
   browser.disabled=mobile;version.disabled=mobile;
   if(mobile)browser.value=device.platform==='ios'?'safari':'chrome';
