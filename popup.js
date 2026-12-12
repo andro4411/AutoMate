@@ -1050,11 +1050,36 @@ function updateTimezonePicker(zone){
   const selected=TIMEZONE_CATALOG.includes(zone)?zone:DEFAULT_TIMEZONE();native.value=selected;value.textContent=selected;
   menu.querySelectorAll('.device-picker-option').forEach(el=>{const active=el.dataset.value===native.value;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active));});
 }
+function refreshNativePicker(selectId,pickerId,triggerId,valueId,menuId){
+  const select=$('#'+selectId),picker=$('#'+pickerId),trigger=$('#'+triggerId),value=$('#'+valueId),menu=$('#'+menuId);
+  if(!select||!picker||!trigger||!value||!menu)return;
+  menu.replaceChildren();
+  for(const option of [...select.options]){
+    if(option.parentElement?.tagName==='OPTGROUP'){
+      const prev=menu.lastElementChild;
+      if(prev?.dataset?.group!==option.parentElement.label){
+        const heading=document.createElement('div');heading.className='device-picker-group';heading.dataset.group=option.parentElement.label;heading.textContent=option.parentElement.label;menu.append(heading);
+      }
+    }
+    const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=option.value;button.textContent=option.textContent;
+    button.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));syncNativePicker(selectId,valueId,menuId);trigger.setAttribute('aria-expanded','false');menu.hidden=true;trigger.focus();});
+    menu.append(button);
+  }
+  trigger.onclick=()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));menu.hidden=open;if(!open){menu.scrollTop=0;menu.querySelector('.device-picker-option.selected')?.scrollIntoView({block:'nearest'});}};
+  document.addEventListener('click',e=>{if(!e.target.closest('#'+pickerId)){trigger.setAttribute('aria-expanded','false');menu.hidden=true;}});
+  syncNativePicker(selectId,valueId,menuId);
+}
+function syncNativePicker(selectId,valueId,menuId){
+  const select=$('#'+selectId),value=$('#'+valueId),menu=$('#'+menuId);if(!select||!value||!menu)return;
+  value.textContent=select.selectedOptions[0]?.textContent||'Select';
+  menu.querySelectorAll('.device-picker-option').forEach(button=>{const active=button.dataset.value===select.value;button.classList.toggle('selected',active);button.setAttribute('aria-selected',String(active));});
+}
 function updateBrowserCompatibility(){
   const device=getDeviceProfile($('#desktopProfile')?.value);
   const mobile=!!device&&device.type!=='desktop';
   const browser=$('#browserProfile'),version=$('#browserVersion');
   $('#browserLabel').hidden=mobile;$('#browserVersionLabel').hidden=mobile;
+  $('#browserField').hidden=mobile;$('#browserVersionField').hidden=mobile;
   browser.hidden=mobile;version.hidden=mobile;
   browser.disabled=mobile;version.disabled=mobile;
   if(mobile)browser.value=device.platform==='ios'?'safari':'chrome';
@@ -1075,8 +1100,10 @@ function renderBrowserVersions(selectedVersion=null){
   }
   if(selectedVersion&&definition.versions.some(item=>item.value===selectedVersion))version.value=selectedVersion;
   if(!version.value)version.selectedIndex=0;
+  refreshNativePicker('browserVersion','browserVersionPicker','browserVersionTrigger','browserVersionValue','browserVersionMenu');
 }
-$('#browserProfile').addEventListener('change',()=>renderBrowserVersions());
+refreshNativePicker('browserProfile','browserPicker','browserTrigger','browserValue','browserMenu');
+$('#browserProfile').addEventListener('change',()=>{renderBrowserVersions();syncNativePicker('browserProfile','browserValue','browserMenu');});
 async function refreshDeviceProfileUI(){
   const select=$('#desktopProfile'),feedback=$('#deviceFeedback');if(!select||!activeTab?.id)return;
   try{
