@@ -38,7 +38,7 @@
     async function cleanup(id){
       try{
         const results=await chrome.scripting.executeScript({target:{tabId:id},
-          func:()=>window.__autoTabClickerRecorder?.finish?.()||{actions:[],skipped:0}});
+          func:()=>window.__automateRecorder?.finish?.()||{actions:[],skipped:0}});
         return results?.find(item=>item.frameId===0)?.result||{actions:[],skipped:0};
       }catch(_){return {actions:[],skipped:0};}
     }
@@ -147,7 +147,7 @@
         }
         states.set(id,state);
         await saveTabConfig(id,config);await persist(state);
-        await chrome.scripting.executeScript({target:{tabId:id},func:request=>{window.__autoTabClickerRecorderRequest=request;},
+        await chrome.scripting.executeScript({target:{tabId:id},func:request=>{window.__automateRecorderRequest=request;},
           args:[{recordingId:state.recordingId,stepCount:state.stepCount,captureMode,pointViewport:state.captureLease?.pointViewport||null}]});
         await chrome.scripting.executeScript({target:{tabId:id},files:['element-recovery.js','recorder.js']});
         const current=await chrome.tabs.get(id);
