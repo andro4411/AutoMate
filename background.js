@@ -543,6 +543,7 @@ async function tapClick(s,owner=null) {
   const flags={left:1,right:2,middle:4}[button];
   try {
     await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,buttons:flags,clickCount:1});
+    const activeSession=owner||s;if(activeSession&&Number.isInteger(activeSession.tabId))activeSession.lastClickDispatchedAt=Date.now();
   } finally {
     // Release even if a page navigates or the press command fails partway through.
     try {await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button,buttons:0,clickCount:1});} catch (_) {}
@@ -849,9 +850,17 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
         if(!ring){
           ring=document.createElement('div');const center=document.createElement('span');
           ring.setAttribute('data-automate-target-marker','');ring.setAttribute('aria-hidden','true');
-          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 1.5px #111,0 0 0 3px #fff,0 2px 9px #000!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
+          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 1.5px #111,0 0 0 3px #fff,0 2px 9px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
           center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
-          ring.append(center);document.documentElement.append(ring);
+          const handle=document.createElement('span');handle.setAttribute('data-automate-marker-handle','');
+          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#ffea00!important;border:1px solid #111!important;box-shadow:0 0 0 1px #fff!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
+          ring.append(center,handle);document.documentElement.append(ring);
+        }
+        ring.style.setProperty('pointer-events','none','important');
+        let handle=ring.querySelector('[data-automate-marker-handle]');
+        if(!handle){handle=document.createElement('span');handle.setAttribute('data-automate-marker-handle','');
+          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#ffea00!important;border:1px solid #111!important;box-shadow:0 0 0 1px #fff!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
+          ring.append(handle);
         }
         if(spec.target==='element'){
           try{const parts=String(spec.selector||'').split(/\\s*>>>\\s*/);let root=document,el=null;
@@ -875,8 +884,8 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
         let pointerId=null,moved=false,x=0,y=0;
         ring.addEventListener('pointerdown',event=>{
           if(!event.isTrusted||event.button!==0)return;
-          pointerId=event.pointerId;moved=false;ring.style.cursor='grabbing';
-          try{ring.setPointerCapture(event.pointerId);}catch(_){}
+          pointerId=event.pointerId;moved=false;if(event.target?.style)event.target.style.cursor='grabbing';
+          try{event.target?.setPointerCapture(event.pointerId);}catch(_){}
           event.preventDefault();event.stopPropagation();
         });
         ring.addEventListener('pointermove',event=>{
@@ -886,7 +895,7 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
         });
         const finish=event=>{
           if(pointerId!==event.pointerId)return;
-          pointerId=null;ring.style.cursor='grab';
+          pointerId=null;if(event.target?.style)event.target.style.cursor='grab';
           if(moved)chrome.runtime.sendMessage({type:'TARGET_MARKER_MOVE',x,y,width:innerWidth,height:innerHeight},()=>void chrome.runtime.lastError);
           event.preventDefault();event.stopPropagation();
         };
@@ -949,6 +958,7 @@ async function pulse(s) {
       else await tapKey(s);
     });
     if (!isAlive(s) || !executed) return;
+    if (s.navigationPending) return;
     if (!dispatched) {
       s.timeoutId=setTimeout(() => pulse(s), s.ms);
       return;
@@ -1507,8 +1517,21 @@ chrome.tabs.onUpdated.addListener((id,change,tab)=>{
     }
     return;
   }
+  const active=sessions.get(id);
+  if(active&&change.status==='complete'&&active.navigationPending){
+    active.navigationPending=false;active.lastClickDispatchedAt=0;
+    if(active.config.mode==='click'&&isAlive(active)){
+      if(active.timeoutId!==null)clearTimeout(active.timeoutId);
+      active.timeoutId=setTimeout(()=>{if(isAlive(active))void pulse(active);},Math.max(100,active.ms));
+    }
+  }
   if(sessions.has(id) && change.status==='loading'){
     const s=sessions.get(id),ws=s.workflowState,step=ws?.currentStep;
+    if(s.config.mode==='click'&&Date.now()-(s.lastClickDispatchedAt||0)<3000){
+      s.navigationPending=true;
+      if(s.timeoutId!==null){clearTimeout(s.timeoutId);s.timeoutId=null;}
+      return;
+    }
     // An already dispatched action may navigate while its postcondition is being
     // checked. Keep verification only; never dispatch that action again here.
     const isUrlCondition=condition=>condition&&(condition.type==='urlChanged'||condition.type==='urlMatches'||['all','any'].includes(condition.type)&&condition.conditions?.some(isUrlCondition));
