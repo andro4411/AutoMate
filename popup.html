@@ -125,7 +125,7 @@
       <div class="refresh-settings-card">
         <div class="refresh-field" id="refreshFixedRow"><label for="refreshInterval">Refresh every</label><div class="refresh-number-unit"><input id="refreshInterval" type="number" min="0.01" max="86400" step="0.01" value="30" aria-describedby="refreshTimingHint"><span>seconds</span></div></div>
         <label class="refresh-random-toggle"><input id="refreshRandom" type="checkbox">Random interval<span class="field-hint">Choose a new delay after each reload.</span></label>
-        <div class="refresh-random-range" id="refreshRandomRange" hidden><label for="refreshMin">From</label><input id="refreshMin" type="number" min="1" max="86400" step="0.001" value="10"><label for="refreshMax">to</label><input id="refreshMax" type="number" min="1" max="86400" step="0.001" value="30"><span>seconds</span></div>
+        <div class="refresh-random-range" id="refreshRandomRange" hidden><label for="refreshMin">From</label><input id="refreshMin" type="number" min="0.01" max="86400" step="0.01" value="10"><label for="refreshMax">to</label><input id="refreshMax" type="number" min="0.01" max="86400" step="0.01" value="30"><span>seconds</span></div>
         <p id="refreshTimingHint" class="field-hint refresh-timing-hint">The first reload starts after 30 seconds.</p>
       </div>
       <div class="refresh-settings-card">
