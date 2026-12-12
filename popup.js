@@ -909,10 +909,12 @@ document.body.setAttribute('aria-busy','true');
   try {
     const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
     activeTab=tab||null;
-    const result=await send({type:'GET_STATE',tabId:activeTab?.id});
+    const [result,local]=await Promise.all([
+      send({type:'GET_STATE',tabId:activeTab?.id}),
+      chrome.storage.local.get(['sequenceProfiles','scrollPresets',THEME_KEY,COLLAPSE_KEY,SHORTCUTS_KEY])
+    ]);
     config=result.saved;state=result.state;otherRunning=result.otherRunning||0;recordingState=result.recording||null;
     if($('#priorityKeysDetails')&&(config.secondary.enabled||config.tertiary.enabled))$('#priorityKeysDetails').open=true;
-    const local=await chrome.storage.local.get(['sequenceProfiles','scrollPresets',THEME_KEY,COLLAPSE_KEY,SHORTCUTS_KEY]);
     profiles=validEntries(local.sequenceProfiles,'sequence');
     scrollPresets=validEntries(local.scrollPresets,'settings');
     customShortcuts=validShortcuts(local[SHORTCUTS_KEY]);
