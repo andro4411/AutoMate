@@ -677,10 +677,6 @@ async function smoothRandomWheel(s){
   const style=smoothProfiles[s.config.scroll.smoothSpeed]||smoothProfiles.balanced;
   const distance=Math.min(scrollRandomInt(...style.distance),Math.max(2, s.smoothDirection===1?bounds.max-bounds.y:bounds.y));
   const direction=s.smoothDirection;
-  const point=s.config.scroll.target==='cursor'&&bounds.pointer&&Number.isFinite(bounds.pointer.x)&&Number.isFinite(bounds.pointer.y)
-    ?bounds.pointer:{x:bounds.width/2,y:bounds.height/2};
-  const wheelX=Math.min(Math.max(1,point.x),Math.max(1,bounds.width-1));
-  const wheelY=Math.min(Math.max(1,point.y),Math.max(1,bounds.height-1));
   const duration=scrollRandomInt(...style.duration);
   const slices=Math.max(8,Math.min(19,Math.round(duration/58)));
   const interval=Math.max(30,Math.round(duration/slices));
@@ -692,7 +688,7 @@ async function smoothRandomWheel(s){
     const delta=direction*distance*(current-previous);
     previous=current;
     await cdp(s.tabId,'Input.dispatchMouseEvent',{
-      type:'mouseWheel',x:wheelX,y:wheelY,
+      type:'mouseWheel',x:Math.max(1,bounds.width/2),y:Math.max(1,bounds.height/2),
       deltaX:0,deltaY:delta,modifiers:0,pointerType:'mouse'
     });
     if(i<slices && !await waitForBurst(s,interval))return false;
