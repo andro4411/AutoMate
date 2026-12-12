@@ -315,10 +315,18 @@ async function applyMobileDeviceToTab(tabId,p){
       };
     }
   }
-  const cdpParams={userAgent:ua,platform:navigatorPlatform,acceptLanguage:'en-US,en;q=0.9'};
+  const language=typeof p.acceptLanguage==='string'&&p.acceptLanguage.length<=160?p.acceptLanguage:'en-US,en;q=0.9';
+  const cdpParams={userAgent:ua,platform:navigatorPlatform,acceptLanguage:language};
   if(metadata)cdpParams.userAgentMetadata=metadata;
   try{
     await cdp(tabId,'Emulation.setUserAgentOverride',cdpParams);
+    const locale=typeof p.locale==='string'&&/^[a-z]{2,3}_[A-Z]{2}$/.test(p.locale)?p.locale:'en_US';
+    const timezone=typeof p.timezone==='string'&&/^[A-Za-z_+-]+(?:\/[A-Za-z0-9_+.-]+)+$/.test(p.timezone)?p.timezone:'UTC';
+    await cdp(tabId,'Emulation.setLocaleOverride',{locale});
+    await cdp(tabId,'Emulation.setTimezoneOverride',{timezoneId:timezone});
+    if(p.geo&&Number.isFinite(Number(p.geo.latitude))&&Number.isFinite(Number(p.geo.longitude))&&Math.abs(Number(p.geo.latitude))<=90&&Math.abs(Number(p.geo.longitude))<=180){
+      await cdp(tabId,'Emulation.setGeolocationOverride',{latitude:Number(p.geo.latitude),longitude:Number(p.geo.longitude),accuracy:Math.max(100,Math.min(10000,Number(p.geo.accuracy)||1200))});
+    }else{await cdp(tabId,'Emulation.clearGeolocationOverride',{}).catch(()=>{});}
     if(isMobile){
       const width=Math.round(Number(p.width)),height=Math.round(Number(p.height)),dpr=Number(p.dpr);
       await cdp(tabId,'Emulation.setDeviceMetricsOverride',{
@@ -341,6 +349,9 @@ async function applyMobileDeviceToTab(tabId,p){
 async function resetMobileDeviceForTab(tabId){
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {reset:false,reason:'position-capture'};
   await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:''}).catch(()=>{});
+  await cdp(tabId,'Emulation.setLocaleOverride',{locale:''}).catch(()=>{});
+  await cdp(tabId,'Emulation.setTimezoneOverride',{timezoneId:''}).catch(()=>{});
+  await cdp(tabId,'Emulation.clearGeolocationOverride',{}).catch(()=>{});
   await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
   await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false}).catch(()=>{});
   mobileDeviceProfileTabs.delete(tabId);mobileProfileConfiguredTabs.delete(tabId);
