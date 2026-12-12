@@ -75,7 +75,7 @@
     async function waitConditions(s,list,step,initial,phase){
       if(!list.length)return [];
       const ws=s.workflowState,entry=ws.entry;
-      const deadline=now()+Math.max(100,Math.min(600000,step.timeoutMs||10000));
+      const deadline=now()+Math.max(10,Math.min(600000,step.timeoutMs||10000));
       const bases=initial||await baseline(s,list);
       let latest=[];
       while(await gate(s)){
