@@ -4,7 +4,7 @@
   "name": "AutoMate",
   "short_name": "AutoMate",
   "description": "Desktop, smartphone and tablet device emulation with browser automation for Chrome and Edge.",
-  "version": "2.16.24",
+  "version": "1.0.0",
   "minimum_chrome_version": "118",
   "permissions": [
     "activeTab",
