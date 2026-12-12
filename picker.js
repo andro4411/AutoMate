@@ -69,7 +69,7 @@
       const center=document.createElement('span');
       ring.setAttribute('data-automate-target-marker','');
       ring.setAttribute('aria-hidden','true');
-      ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 3px #111,0 0 0 6px #fff,0 3px 18px #000!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
+      ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 1.5px #111,0 0 0 3px #fff,0 2px 9px #000!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
       center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
       ring.append(center);document.documentElement.append(ring);
       let current={...spec},observer=null,resizeObserver=null;
