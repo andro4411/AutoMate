@@ -517,18 +517,18 @@ async function resolvePoint(s,owner=null) {
         // A page may rebuild its DOM after an element was picked, invalidating
         // a positional CSS path. Recover only from one strong, non-sensitive match.
         const recovery=(function pageProbe(request, directElement=null) {
-    const clean=(value,max=80)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim()
-      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[redacted]')
-      .replace(/\b(?:eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?|[A-Za-z0-9_-]{40,}|\d{12,})\b/g,'[redacted]')
-      .replace(/\b(?:bearer\s+\S+|(?:token|secret|password|api[_-]?key)\s*[:=]\s*\S+)/gi,'[redacted]').slice(0,max);
+    const clean=(value,max=80)=>String(value??'').replace(/[\\u0000-\\u001f\\u007f]/g,' ').replace(/\\s+/g,' ').trim()
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,'[redacted]')
+      .replace(/\\b(?:eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+)?|[A-Za-z0-9_-]{40,}|\\d{12,})\\b/g,'[redacted]')
+      .replace(/\\b(?:bearer\\s+\\S+|(?:token|secret|password|api[_-]?key)\\s*[:=]\\s*\\S+)/gi,'[redacted]').slice(0,max);
     const stable=value=>{const result=clean(value);return result.includes('[redacted]')?'':result;};
     const parentOf=el=>el?.parentElement||el?.getRootNode?.()?.host||null;
-    const normalize=value=>clean(value,200).normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+    const normalize=value=>clean(value,200).normalize('NFKC').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim();
     function sensitive(el) {
       for(let node=el;node instanceof Element;node=parentOf(node)){
         if(node.hasAttribute('data-private')||node.hasAttribute('data-sensitive')||node.matches('[data-autotabclicker-recorder],[data-autotabclicker-recovery-preview]'))return true;
         if(node.localName==='input'&&['password','file','hidden'].includes(node.type))return true;
-        if(/(?:^|\s)(?:cc-[^\s]+|one-time-code|current-password|new-password)(?:\s|$)/i.test(node.getAttribute('autocomplete')||''))return true;
+        if(/(?:^|\\s)(?:cc-[^\\s]+|one-time-code|current-password|new-password)(?:\\s|$)/i.test(node.getAttribute('autocomplete')||''))return true;
         if(['input','textarea'].includes(node.localName)){
           const identity=[node.id,node.getAttribute('name'),node.getAttribute('aria-label'),...[...(node.labels||[])].map(label=>label.textContent||'')].join(' ').replace(/[^a-z0-9]/gi,'');
           if(/password|passwd|passcode|onetimecode|verificationcode|cardnumber|creditcard|cardsecuritycode|cardverification|cardexpiry|cardexpiration|ccnumber|ccexp|otp|cvv|cvc|authtoken|accesstoken|refreshtoken|apikey|clientsecret/i.test(identity))return true;
@@ -559,7 +559,7 @@ async function resolvePoint(s,owner=null) {
       const labelled=el.getAttribute('aria-labelledby');
       if(labelled){
         const root=el.getRootNode();
-        const text=labelled.trim().split(/\s+/).slice(0,5).map(id=>{
+        const text=labelled.trim().split(/\\s+/).slice(0,5).map(id=>{
           const label=root.getElementById?.(id)||document.getElementById(id);return label&&!sensitive(label)?visibleText(label):'';
         }).join(' ');
         if(text.trim())return clean(text);
@@ -600,7 +600,7 @@ async function resolvePoint(s,owner=null) {
       for(let i=0;i<value.length;i++){
         const c=value[i];
         if(escaped){part+=c;escaped=false;continue;}
-        if(c==='\\'){part+=c;escaped=true;continue;}
+        if(c==='\\\\'){part+=c;escaped=true;continue;}
         if(quote){part+=c;if(c===quote)quote='';continue;}
         if(c==='"'||c==="'"){quote=c;part+=c;continue;}
         if(c==='['||c==='(')depth++;if(c===']'||c===')')depth--;
@@ -624,8 +624,8 @@ async function resolvePoint(s,owner=null) {
       let parentTest='';for(const attr of ['data-testid','data-test','data-cy']){const value=parent?.getAttribute(attr);if(value&&safeIdentifier(value)){parentTest=value;break;}}
       const name=nameOf(el);
       const context=normalize([name,el.getAttribute('type'),el.id].join(' '));
-      const sensitiveAction=/(?:^|\s)(?:delete|remove|purchase|buy|pay|payment|checkout|submit|send|transfer|unsubscribe|cancel subscription|close account|reset account|confirm order)(?:\s|$)/i.test(context);
-      const selector=suppliedSelector&&suppliedSelector.length<=1000&&!clean(suppliedSelector,1100).includes('[redacted]')&&!/\[\s*value\s*=/i.test(suppliedSelector)?suppliedSelector:cssPath(el);
+      const sensitiveAction=/(?:^|\\s)(?:delete|remove|purchase|buy|pay|payment|checkout|submit|send|transfer|unsubscribe|cancel subscription|close account|reset account|confirm order)(?:\\s|$)/i.test(context);
+      const selector=suppliedSelector&&suppliedSelector.length<=1000&&!clean(suppliedSelector,1100).includes('[redacted]')&&!/\\[\\s*value\\s*=/i.test(suppliedSelector)?suppliedSelector:cssPath(el);
       const attrs={};for(const attr of ['type','name','title']){const value=stable(el.getAttribute(attr)||'');if(value)attrs[attr]=value;}
       const siblings=el.parentElement?[...el.parentElement.children]:[el];
       return {version:1,origin:location.origin,selector,tag:el.localName,id:stable(el.id),testId,testAttribute,
