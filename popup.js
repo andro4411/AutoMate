@@ -959,6 +959,109 @@ async function openAutomationHub(){
 }
 $('#hubLink').addEventListener('click',e=>{e.preventDefault();void openAutomationHub();});
 $('#watchdogHubButton').addEventListener('click',()=>void openAutomationHub());
+
+const USER_SCRIPTS_KEY='userScripts';
+let activeUserScriptId=null,scriptExecutionTabId=null;
+function setScriptOutput(message,status='Ready'){
+  const output=$('#scriptOutput'),state=$('#scriptRunStatus');
+  if(output)output.textContent=String(message??'');
+  if(state)state.textContent=status;
+}
+function readUserScripts(){return chrome.storage.local.get(USER_SCRIPTS_KEY).then(data=>Array.isArray(data[USER_SCRIPTS_KEY])?data[USER_SCRIPTS_KEY].filter(item=>item&&typeof item.id==='string'&&typeof item.name==='string'&&typeof item.code==='string'):[]);}
+async function renderUserScripts(selectedId=''){
+  const select=$('#savedUserScripts');if(!select)return [];
+  const scripts=await readUserScripts();select.replaceChildren(new Option('New script',''));
+  for(const item of scripts){const option=new Option(item.name,item.id);select.append(option);}
+  if(selectedId&&scripts.some(item=>item.id===selectedId))select.value=selectedId;
+  activeUserScriptId=select.value||null;$('#scriptDelete').disabled=!activeUserScriptId;
+  return scripts;
+}
+function loadUserScript(item){
+  activeUserScriptId=item?.id||null;
+  $('#userScriptName').value=item?.name||'My script';
+  $('#userScriptCode').value=item?.code||'';
+  $('#savedUserScripts').value=activeUserScriptId||'';
+  $('#scriptDelete').disabled=!activeUserScriptId;
+  setScriptOutput('Ready to run on the active tab.','Ready');
+}
+$('#savedUserScripts').addEventListener('change',async()=>{
+  const scripts=await readUserScripts();loadUserScript(scripts.find(item=>item.id===$('#savedUserScripts').value)||null);
+});
+$('#scriptNew').addEventListener('click',()=>loadUserScript(null));
+$('#scriptSave').addEventListener('click',async()=>{
+  const name=$('#userScriptName').value.trim(),code=$('#userScriptCode').value;
+  if(!name){setScriptOutput('Enter a name for this script.','Not saved');$('#userScriptName').focus();return;}
+  if(!code.trim()){setScriptOutput('Write some JavaScript before saving.','Not saved');$('#userScriptCode').focus();return;}
+  const scripts=await readUserScripts(),id=activeUserScriptId||('script-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));
+  const item={id,name:name.slice(0,80),code,updatedAt:Date.now()};
+  const index=scripts.findIndex(entry=>entry.id===id);
+  if(index>=0)scripts[index]=item;else scripts.push(item);
+  await chrome.storage.local.set({[USER_SCRIPTS_KEY]:scripts});
+  await renderUserScripts(id);setScriptOutput('Saved "'+item.name+'".','Saved');
+});
+$('#scriptDelete').addEventListener('click',async()=>{
+  if(!activeUserScriptId)return;
+  const scripts=(await readUserScripts()).filter(item=>item.id!==activeUserScriptId);
+  await chrome.storage.local.set({[USER_SCRIPTS_KEY]:scripts});
+  loadUserScript(null);await renderUserScripts();setScriptOutput('Script deleted.','Deleted');
+});
+async function runUserScript(){
+  const code=$('#userScriptCode').value;
+  if(!code.trim()){setScriptOutput('Write or select a script first.','Nothing to run');return;}
+  if(!activeTab?.id){setScriptOutput('No active browser tab was found.','Cannot run');return;}
+  const tabId=activeTab.id,button=$('#scriptRun');
+  scriptExecutionTabId=tabId;button.disabled=true;$('#scriptStop').disabled=false;
+  setScriptOutput('Starting script on the active tab…','Running');
+  try{
+    const results=await chrome.scripting.executeScript({
+      target:{tabId},world:'MAIN',args:[code],
+      func:async(source)=>{
+        const previous=window.__autoMateUserScriptRunner;
+        if(previous?.controller)previous.controller.abort();
+        const controller=new AbortController(),logs=[];
+        const stringify=value=>{try{return typeof value==='string'?value:JSON.stringify(value);}catch{return String(value);}};
+        const automate={
+          signal:controller.signal,
+          log:(...values)=>logs.push(values.map(stringify).join(' ')),
+          find:selector=>document.querySelector(selector),
+          click:target=>{const element=typeof target==='string'?document.querySelector(target):target;if(!element)throw new Error('Element not found: '+target);element.click();return element;},
+          type:(target,value)=>{const element=typeof target==='string'?document.querySelector(target):target;if(!element)throw new Error('Element not found: '+target);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element),'value')?.set;if(setter)setter.call(element,String(value));else element.value=String(value);element.dispatchEvent(new Event('input',{bubbles:true}));element.dispatchEvent(new Event('change',{bubbles:true}));return element;},
+          wait:ms=>new Promise((resolve,reject)=>{if(controller.signal.aborted){reject(new Error('Stopped'));return;}const timer=setTimeout(done,Math.max(0,Number(ms)||0));function done(){controller.signal.removeEventListener('abort',abort);resolve();}function abort(){clearTimeout(timer);controller.signal.removeEventListener('abort',abort);reject(new Error('Stopped'));}controller.signal.addEventListener('abort',abort,{once:true});}),
+          scroll:(x=0,y=0)=>window.scrollBy(Number(x)||0,Number(y)||0)
+        };
+        window.__autoMateUserScriptRunner={controller};
+        try{
+          const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+          const runner=new AsyncFunction('automate',source);
+          const result=await runner(automate);
+          return {ok:true,logs,result:result===undefined?undefined:stringify(result)};
+        }catch(error){return {ok:false,logs,error:error?.stack||error?.message||String(error)};}
+        finally{if(window.__autoMateUserScriptRunner?.controller===controller)delete window.__autoMateUserScriptRunner;}
+      }
+    });
+    const result=results?.[0]?.result;
+    if(!result)throw new Error('The page did not return a script result.');
+    const lines=[...(result.logs||[])];
+    if(result.result!==undefined)lines.push('Result: '+result.result);
+    if(!result.ok)lines.push(result.error||'Script failed.');
+    setScriptOutput(lines.join('\n')||(result.ok?'Script completed without output.':'Script failed.'),result.ok?'Completed':'Error');
+  }catch(error){
+    setScriptOutput((error?.message||String(error))+'\n\nThe page may block script execution, or this browser tab may not allow extension injection.','Error');
+  }finally{
+    scriptExecutionTabId=null;button.disabled=false;$('#scriptStop').disabled=true;
+  }
+}
+$('#scriptRun').addEventListener('click',()=>void runUserScript());
+$('#scriptStop').addEventListener('click',async()=>{
+  const tabId=scriptExecutionTabId;if(!tabId)return;
+  $('#scriptStop').disabled=true;
+  try{
+    await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:()=>{window.__autoMateUserScriptRunner?.controller.abort();return true;}});
+    setScriptOutput('Stop requested. The script must reach an await automate.wait(...) or check automate.signal.aborted to stop cooperatively.','Stopping');
+  }catch(error){setScriptOutput('Could not send Stop: '+(error?.message||String(error)),'Error');}
+});
+void renderUserScripts().then(()=>loadUserScript(null)).catch(error=>setScriptOutput(error.message||String(error),'Storage error'));
+
 $('#settingsFooterBack').addEventListener('click',()=>showSettings(false));
 $('#settingsClose').addEventListener('click',()=>showSettings(false));
 $('#faqLink').addEventListener('click',e=>{e.preventDefault();chrome.tabs.create({url:chrome.runtime.getURL('faq.html')}).catch(err=>reportError(err.message||String(err)));});
