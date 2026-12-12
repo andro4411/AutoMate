@@ -334,8 +334,8 @@ function modify(fn){
   fn();uiError='';if(state.error)state={...state,status:'ready',error:''};render();void persistConfig();
 }
 function reportError(message){uiError=String(message);render();}
-function updateCount(field,property,min,max){const el=$(field);el.addEventListener('change',()=>modify(()=>{config.interval[property]=cap(el.value,min,max,0);intervalPresetCustom=true;lastPrimaryIntervalMs=getInterval();}));}
-function updateExtraCount(field,property,min,max,name='secondary'){const el=$(field);el.addEventListener('change',()=>modify(()=>{config[name].interval[property]=cap(el.value,min,max,0);}));}
+function updateCount(field,property,min,max){const el=$(field);el.addEventListener('change',()=>modify(()=>{config.interval[property]=cap(el.value,min,max,0);if((config.mode==='click'||(config.mode==='key'&&config.action!=='hold'))&&getInterval()<10)config.interval={h:0,m:0,s:0,ms:10};intervalPresetCustom=true;lastPrimaryIntervalMs=getInterval();}));}
+function updateExtraCount(field,property,min,max,name='secondary'){const el=$(field);el.addEventListener('change',()=>modify(()=>{config[name].interval[property]=cap(el.value,min,max,0);if(config[name].enabled&&getExtraInterval(name)<10)config[name].interval={h:0,m:0,s:0,ms:10};}));}
 
 function renderScroll(){
   const c=config.scroll;
