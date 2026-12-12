@@ -160,7 +160,7 @@
   </div>
   <div class="settings-page-grid">
     <section class="settings-page-card device-emulation-card" aria-labelledby="deviceEmulationTitle">
-      <div class="settings-card-head"><span class="settings-card-icon" aria-hidden="true">▣</span><div><h3 id="deviceEmulationTitle">Device &amp; Browser User-Agent</h3><p>Choose a device, browser and agent language. The language profile also sets a matching locale, time zone and approximate location.</p></div></div>
+      <div class="settings-card-head"><span class="settings-card-icon" aria-hidden="true">▣</span><div><h3 id="deviceEmulationTitle">Device &amp; Browser User-Agent</h3><p>Choose device, browser, language, country and locale independently. Country controls approximate geolocation and the time zone; language and locale are separate.</p></div></div>
       <div class="device-emulation-controls">
         <label for="desktopProfile">Device profile</label>
         <div class="device-picker" id="devicePicker"><button type="button" class="device-picker-trigger" id="devicePickerTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="devicePickerValue">Windows 11 Desktop</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="devicePickerMenu" role="listbox" aria-label="Device profile" hidden></div></div>
@@ -170,8 +170,15 @@
           <optgroup label="Linux desktops"><option value="ubuntu">Ubuntu Desktop / Workstation</option><option value="fedora">Fedora Workstation</option><option value="debian">Debian Desktop</option><option value="arch">Arch Linux Desktop</option></optgroup>
         </select>
         <label for="agentLanguage">Agent language</label>
-        <div class="device-picker" id="agentLanguagePicker"><button type="button" class="device-picker-trigger" id="agentLanguageTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="agentLanguageValue">English · United States</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="agentLanguageMenu" role="listbox" aria-label="Agent language" hidden></div></div>
+        <div class="device-picker" id="agentLanguagePicker"><button type="button" class="device-picker-trigger" id="agentLanguageTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="agentLanguageValue">English</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="agentLanguageMenu" role="listbox" aria-label="Agent language" hidden></div></div>
         <select id="agentLanguage" class="device-profile-native" aria-hidden="true" tabindex="-1"></select>
+        <label for="country">Country / region</label>
+        <div class="device-picker" id="countryPicker"><button type="button" class="device-picker-trigger" id="countryTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="countryValue">🇺🇸 United States</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="countryMenu" role="listbox" aria-label="Country and region" hidden></div></div>
+        <select id="country" class="device-profile-native" aria-hidden="true" tabindex="-1"></select>
+        <label for="locale">Locale</label>
+        <div class="device-picker" id="localePicker"><button type="button" class="device-picker-trigger" id="localeTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="localeValue">English (United States)</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="localeMenu" role="listbox" aria-label="Locale" hidden></div></div>
+        <select id="locale" class="device-profile-native" aria-hidden="true" tabindex="-1"></select>
+        <p class="settings-footnote" id="countryEnvironment">America/New_York · 38.000, -97.000</p>
         <label id="browserLabel" for="browserProfile">Browser</label>
         <select id="browserProfile">
           <option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="firefox">Mozilla Firefox</option><option value="safari">Apple Safari (macOS)</option><option value="opera">Opera</option><option value="brave">Brave</option><option value="vivaldi">Vivaldi</option>
@@ -179,7 +186,7 @@
         <label id="browserVersionLabel" for="browserVersion">Browser version</label>
         <select id="browserVersion"></select>
         <div class="device-emulation-actions"><button type="button" class="settings-theme-option selected" id="deviceApply">Apply to all tabs</button><button type="button" class="settings-quiet-button" id="deviceReset">Reset all tabs</button></div>
-        <p class="settings-footnote" id="deviceFeedback" role="status" aria-live="polite">Applies the device identity, language headers, locale, time zone, approximate geolocation, viewport and touch behavior where supported. The actual browser engine and IP address do not change. Reload pages after applying.</p>
+        <p class="settings-footnote" id="deviceFeedback" role="status" aria-live="polite">Applies device identity, selected language headers, independent locale, and country-based time zone and approximate capital geolocation. The actual browser engine and IP address do not change. Reload pages after applying.</p>
       </div>
     </section>
     <section class="settings-page-card settings-shortcuts-card" aria-labelledby="shortcutsTitle">
