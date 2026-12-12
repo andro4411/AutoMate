@@ -956,7 +956,7 @@ $('#deviceApply').addEventListener('click',async()=>{
       feedback.textContent='Desktop / Default restored. Reload the page.';
     }else{
       if(!profile)throw new Error('Choose a valid device profile.');
-      const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\\/(\\d+)/)||[])[1]||'131';
+      const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\/(\d+)/)||[])[1]||'131';
       await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile:{...profile,chromeVersion}});
       await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});
       feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';
