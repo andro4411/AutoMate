@@ -108,6 +108,7 @@
     }
     document.documentElement.lang=language==='ru'?'ru':'en';
     const current=document.getElementById('languageCurrent'); if(current) current.textContent=language==='ru'?'Русский':'English';
+    const flag=document.getElementById('languageFlag'); if(flag) flag.textContent=language==='ru'?'🇷🇺':'🇺🇸';
   }
   function showPicker() {
     if(document.getElementById('languageBackdrop')) return;
