@@ -26,10 +26,26 @@
     position:'fixed',zIndex:'2147483646',pointerEvents:'none',border:'2px solid #2563eb',
     background:'rgba(37,99,235,.10)',borderRadius:'4px',boxSizing:'border-box',display:'none'
   });
+  const pointCenter=pointMode?document.createElement('div'):null;
+  if(pointCenter)Object.assign(pointCenter.style,{
+    position:'absolute',left:'50%',top:'50%',width:'7px',height:'7px',
+    transform:'translate(-50%,-50%)',borderRadius:'50%',background:'#ff1744',
+    border:'1px solid #fff',boxShadow:'0 0 4px #000'
+  });
+  if(pointCenter)highlight.append(pointCenter);
   if(shield)document.documentElement.append(shield);
   document.documentElement.append(highlight,badge);
   function updateHighlight(){
-    if(pointMode){if(lastPoint)Object.assign(highlight.style,{left:(lastPoint.x-5)+'px',top:(lastPoint.y-5)+'px',width:'10px',height:'10px',borderRadius:'50%',display:'block'});return;}
+    if(pointMode){
+      if(lastPoint)Object.assign(highlight.style,{
+        left:(lastPoint.x-16)+'px',top:(lastPoint.y-16)+'px',width:'32px',height:'32px',
+        border:'3px solid #ff1744',borderRadius:'50%',
+        background:'rgba(255,255,255,.22)',
+        boxShadow:'0 0 0 3px #fff, 0 0 0 5px rgba(0,0,0,.75), 0 2px 12px #0009',
+        display:'block'
+      });
+      return;
+    }
     if(!hovered?.isConnected){highlight.style.display='none';return;}
     const r=hovered.getBoundingClientRect();
     Object.assign(highlight.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',display:'block'});
