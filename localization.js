@@ -297,6 +297,17 @@
     return translations[value] || value;
   };
   const originalElements = new WeakMap(), lastElements = new WeakMap();
+  function localizeTextNode(node) {
+    if(!node || node.nodeType!==3) return;
+    if(!originalText.has(node) || (lastText.has(node) && node.nodeValue !== lastText.get(node))) originalText.set(node,node.nodeValue);
+    const source=originalText.get(node).trim();
+    if(!source) return;
+    const leading=originalText.get(node).match(/^\\s*/)?.[0]||'';
+    const trailing=originalText.get(node).match(/\\s*$/)?.[0]||'';
+    const next=leading+translate(source)+trailing;
+    if(node.nodeValue!==next) node.nodeValue=next;
+    lastText.set(node,next);
+  }
   function localize(root=document) {
     if (document.querySelector('.main-layout')) {
       const selector='h1,h2,h3,.question p,.hero p,.content-intro p,.sidebar-link,.section-label,.close-help,.local-note,.nav-eyebrow,.topic-category,.page-footer span';
@@ -309,18 +320,11 @@
         lastElements.set(el, next);
       }
     }
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    let node;
-    while((node=walker.nextNode())) {
-      if(!originalText.has(node) || (lastText.has(node) && node.nodeValue !== lastText.get(node))) originalText.set(node,node.nodeValue);
-      const source=originalText.get(node).trim();
-      if(!source) continue;
-      const leading=originalText.get(node).match(/^\s*/)?.[0]||'';
-      const trailing=originalText.get(node).match(/\s*$/)?.[0]||'';
-      const value=translate(source);
-      const next=leading+value+trailing;
-      if(node.nodeValue!==next) node.nodeValue=next;
-      lastText.set(node,next);
+    if(root.nodeType===3) localizeTextNode(root);
+    else {
+      const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      let node;
+      while((node=walker.nextNode())) localizeTextNode(node);
     }
     const elements=root.nodeType===1?[root,...root.querySelectorAll('*')]:root.nodeType===9?[...root.querySelectorAll('*')]:root.nodeType===3&&root.parentElement?[root.parentElement]:[];
     for(const el of elements) for(const attr of ['title','aria-label','placeholder','alt']) {
@@ -354,7 +358,19 @@
     localize(document);
     const button=document.getElementById('languageToggle');
     if(button) button.addEventListener('click',showPicker);
-    const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){for(const node of record.addedNodes){if(node.nodeType===1||node.nodeType===3)localize(node);}}else if(record.type==='characterData'){localize(record.target.parentElement||document);}}});
+    const observer=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==='childList'){
+          for(const node of record.addedNodes){
+            if(node.nodeType===1) localize(node);
+            else if(node.nodeType===3) localizeTextNode(node);
+          }
+        } else if(record.type==='characterData') {
+          // Translate only the changed text node; do not rescan its parent subtree.
+          localizeTextNode(record.target);
+        }
+      }
+    });
     observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
