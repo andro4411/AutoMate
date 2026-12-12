@@ -1661,11 +1661,13 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
           await chrome.debugger.attach({tabId},'1.3');mobileDeviceDebuggerTabs.add(tabId);attached=true;
         }
         const isIPad=p.os.startsWith('iPadOS'),isApple=isIPad||p.os.startsWith('iOS');
+        const chromeVersion=/^\\d{2,3}$/.test(String(p.chromeVersion||''))?String(p.chromeVersion):'131';
+        const platformVersion=p.os.replace(/^Android |^iOS |^iPadOS /,'').replace('_','.');
         const ua=isApple
           ? (isIPad?'Mozilla/5.0 (iPad; CPU OS '+p.os.replace('iPadOS ','')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1':'Mozilla/5.0 (iPhone; CPU iPhone OS '+p.os.replace('iOS ','')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
           : 'Mozilla/5.0 (Linux; Android '+p.os.replace('Android ','')+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
         try{
-          await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9'});
+          await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9',userAgentMetadata:{brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:chromeVersion},{brand:'Google Chrome',version:chromeVersion}],fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:chromeVersion+'.0.0.0'},{brand:'Google Chrome',version:chromeVersion+'.0.0.0'}],platform:isApple?(isIPad?'iPadOS':'iOS'):'Android',platformVersion,architecture:isApple?'':'arm',model:isApple?(isIPad?'iPad':'iPhone'):p.model,mobile:!isIPad,bitness:'64',wow64:false}});
           await cdp(tabId,'Emulation.setDeviceMetricsOverride',{width:p.width,height:p.height,deviceScaleFactor:p.dpr,mobile:!isIPad,screenWidth:p.width,screenHeight:p.height});
           await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
           return {ok:true,profileName:p.name};
