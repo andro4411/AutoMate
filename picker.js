@@ -1,18 +1,18 @@
 /* Runs only after an explicit Pick action. No permanent content script. */
 (() => {
   'use strict';
-  const request=window.__autoTabClickerPickerRequest;
+  const request=window.__automatePickerRequest;
   const requestId=typeof request==='string'?request:request?.requestId;
   const pointMode=request?.target==='point';
   if(typeof requestId!=='string'||!requestId)return;
-  delete window.__autoTabClickerPickerRequest;
+  delete window.__automatePickerRequest;
   if (typeof window.__tabPilotCancelPicker==='function') window.__tabPilotCancelPicker();
   let hovered=null,finished=false,lastPoint=null;
-  window.__autoTabClickerActivePickerRequest=requestId;
+  window.__automateActivePickerRequest=requestId;
   const shield=pointMode?document.createElement('div'):null;
-  if(shield){shield.setAttribute('data-autotabclicker-point-picker','');Object.assign(shield.style,{position:'fixed',inset:'0',zIndex:'2147483645',cursor:'crosshair',background:'transparent',touchAction:'none'});}
+  if(shield){shield.setAttribute('data-automate-point-picker','');Object.assign(shield.style,{position:'fixed',inset:'0',zIndex:'2147483645',cursor:'crosshair',background:'transparent',touchAction:'none'});}
   const badge=document.createElement('div');
-  badge.textContent=pointMode?'AutoTabClicker · Click the exact position to record · Esc to cancel':'AutoTabClicker · Click an element to select · Esc to cancel';
+  badge.textContent=pointMode?'automate · Click the exact position to record · Esc to cancel':'automate · Click an element to select · Esc to cancel';
   badge.setAttribute('role','status');
   Object.assign(badge.style,{
     position:'fixed',top:'12px',left:'50%',transform:'translateX(-50%)',
@@ -159,14 +159,14 @@
     window.removeEventListener('pagehide',pageHide);
     clearTimeout(expiry);
     if(window.__tabPilotCancelPicker===cancelPicker)delete window.__tabPilotCancelPicker;
-    if(window.__autoTabClickerActivePickerRequest===requestId)delete window.__autoTabClickerActivePickerRequest;
+    if(window.__automateActivePickerRequest===requestId)delete window.__automateActivePickerRequest;
   }
   function send(info){
     try {const result=chrome.runtime.sendMessage({type:'PICK_RESULT',requestId,...info});result?.catch?.(()=>{});}catch(_){}
   }
   function targetOf(e){const node=e.composedPath?.()[0]||e.target;return node instanceof Element?node:null;}
   function move(e){
-    if(pointMode){lastPoint={x:e.clientX,y:e.clientY};badge.textContent='AutoTabClicker · X '+Math.round(e.clientX)+' · Y '+Math.round(e.clientY)+' · Click to record · Esc to cancel';updateHighlight();return;}
+    if(pointMode){lastPoint={x:e.clientX,y:e.clientY};badge.textContent='automate · X '+Math.round(e.clientX)+' · Y '+Math.round(e.clientY)+' · Click to record · Esc to cancel';updateHighlight();return;}
     const el=targetOf(e);if(!el || el===badge || el===highlight)return;
     hovered=el;updateHighlight();
   }
