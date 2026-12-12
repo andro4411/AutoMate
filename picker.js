@@ -31,10 +31,10 @@
   if(pointMarker){
     pointMarker.setAttribute('aria-hidden','true');
     Object.assign(pointMarker.style,{
-      position:'fixed',left:'0',top:'0',width:'23px',height:'23px',
+      position:'fixed',left:'0',top:'0',width:'11.5px',height:'11.5px',
       transform:'translate(-50%,-50%)',borderRadius:'50%',
-      border:'2.5px solid #ffea00',background:'rgba(255,23,68,.24)',
-      boxShadow:'0 0 0 1.5px #111, 0 0 0 3px #fff, 0 2px 9px #000',
+      border:'1.25px solid #ffea00',background:'rgba(255,23,68,.24)',
+      boxShadow:'0 0 0 .75px #111, 0 0 0 1.5px #fff, 0 1px 4px #000',
       pointerEvents:'none',zIndex:'2147483647',display:'none',boxSizing:'border-box'
     });
     const center=document.createElement('span');
