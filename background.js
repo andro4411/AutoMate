@@ -645,6 +645,7 @@ async function scrollWheel(s) {
   const value=120*c.steps;
   const deltaX=c.direction==='left'?-value:c.direction==='right'?value:0;
   const deltaY=c.direction==='up'?-value:c.direction==='down'?value:0;
+  s.lastScrollDispatchedAt=Date.now();
   await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX,deltaY,modifiers:0,pointerType:'mouse'});
 }
 // A small series of CDP wheel inputs approximates smooth scrolling without injecting
@@ -683,10 +684,11 @@ async function smoothRandomWheel(s){
   const easing=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   let previous=0;
   for(let i=1;i<=slices;i++){
-    if(!isAlive(s)||s.workflowState?.paused)return false;
+    if(!isAlive(s)||s.workflowState?.paused||s.navigationPending)return false;
     const current=easing(i/slices);
     const delta=direction*distance*(current-previous);
     previous=current;
+    s.lastScrollDispatchedAt=Date.now();
     await cdp(s.tabId,'Input.dispatchMouseEvent',{
       type:'mouseWheel',x:bounds.x,y:bounds.y,
       deltaX:0,deltaY:delta,modifiers:0,pointerType:'mouse'
@@ -717,7 +719,7 @@ async function runScroll(s,resuming=false) {
       });
       if(!isAlive(s)||!fired)return;
       if(actuallyScrolled)s.count++;
-      if(s.workflowState?.paused)return;
+      if(s.navigationPending||s.workflowState?.paused)return;
       if(c.stop==='fixed' && s.count>=c.cycles){await stopAutomation(s.tabId,'','completed');return;}
       const style=smoothProfiles[c.smoothSpeed]||smoothProfiles.balanced;
       let pause=c.smoothRandom ? (actuallyScrolled?scrollRandomInt(...style.pause):1800) : nextScrollInterval(c);
@@ -850,16 +852,16 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
         if(!ring){
           ring=document.createElement('div');const center=document.createElement('span');
           ring.setAttribute('data-automate-target-marker','');ring.setAttribute('aria-hidden','true');
-          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 1.5px #111,0 0 0 3px #fff,0 2px 9px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
-          center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
+          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:11.5px!important;height:11.5px!important;box-sizing:border-box!important;border:1.25px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 .75px #111,0 0 0 1.5px #fff,0 1px 4px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
+          center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:2.5px!important;height:2.5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:.5px solid #fff!important;box-shadow:0 0 0 .5px #111!important;';
           const handle=document.createElement('span');handle.setAttribute('data-automate-marker-handle','');
-          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#ffea00!important;border:1px solid #111!important;box-shadow:0 0 0 1px #fff!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
+          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:12px!important;height:12px!important;border-radius:50%!important;background:radial-gradient(circle,#ffea00 0 2px,transparent 2.5px)!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
           ring.append(center,handle);document.documentElement.append(ring);
         }
         ring.style.setProperty('pointer-events','none','important');
         let handle=ring.querySelector('[data-automate-marker-handle]');
         if(!handle){handle=document.createElement('span');handle.setAttribute('data-automate-marker-handle','');
-          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:8px!important;height:8px!important;border-radius:50%!important;background:#ffea00!important;border:1px solid #111!important;box-shadow:0 0 0 1px #fff!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
+          handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:12px!important;height:12px!important;border-radius:50%!important;background:radial-gradient(circle,#ffea00 0 2px,transparent 2.5px)!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
           ring.append(handle);
         }
         if(spec.target==='element'){
@@ -883,7 +885,7 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
         ring.dataset.automateDragBound='1';
         let pointerId=null,moved=false,x=0,y=0;
         ring.addEventListener('pointerdown',event=>{
-          if(!event.isTrusted||event.button!==0)return;
+          if(!event.isTrusted||event.button!==0||!event.target?.closest?.('[data-automate-marker-handle]'))return;
           pointerId=event.pointerId;moved=false;if(event.target?.style)event.target.style.cursor='grabbing';
           try{event.target?.setPointerCapture(event.pointerId);}catch(_){}
           event.preventDefault();event.stopPropagation();
@@ -909,6 +911,12 @@ async function cleanupCursorTracker(tabId) {
     await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',
       func:()=>window.__autoTabClickerCursorV18?.cleanup?.()});
   } catch (_) {} // Navigation or a removed frame may have revoked page access.
+}
+async function injectCursorTracker(tabId) {
+  await chrome.scripting.executeScript({target:{tabId},files:['cursor-tracker.js'],world:'MAIN'});
+  try {
+    await chrome.scripting.executeScript({target:{tabId,allFrames:true},files:['cursor-tracker.js'],world:'MAIN'});
+  } catch (_) { /* Top-frame tracking remains available when a child frame denies injection. */ }
 }
 async function stopAutomation(tabId,error='',reason='stopped') {
   const attempt=startAttempts.get(tabId);
@@ -1153,15 +1161,7 @@ async function startAutomation(tabId,raw) {
         // Try every frame for embedded games. A third-party frame may deny
         // injection even though the top-level page is permitted: fall back to
         // top-level tracking rather than blocking Follow cursor completely.
-        await chrome.scripting.executeScript({
-          target:{tabId}, files:['cursor-tracker.js'], world:'MAIN'
-        });
-        // Keep top-level tracking active even if an embedded frame blocks allFrames injection.
-        try {
-          await chrome.scripting.executeScript({
-            target:{tabId,allFrames:true}, files:['cursor-tracker.js'], world:'MAIN'
-          });
-        } catch (_) { /* The top-frame tracker above remains active. */ }
+        await injectCursorTracker(tabId);
       } catch (e) {
         throw new Error('Follow cursor needs access to this page: '+(e.message||String(e)));
       }
@@ -1521,14 +1521,31 @@ chrome.tabs.onUpdated.addListener((id,change,tab)=>{
   }
   const active=sessions.get(id);
   if(active&&change.status==='complete'&&active.navigationPending){
-    active.navigationPending=false;active.lastClickDispatchedAt=0;
-    if(active.config.mode==='click'&&isAlive(active)){
-      if(active.timeoutId!==null)clearTimeout(active.timeoutId);
-      active.timeoutId=setTimeout(()=>{if(isAlive(active))void pulse(active);},Math.max(100,active.ms));
-    }
+    active.navigationPending=false;active.lastClickDispatchedAt=0;active.lastScrollDispatchedAt=0;
+    void (async()=>{
+      if(!isAlive(active)||active.workflowState?.paused)return;
+      if(active.trackerInjected&&((active.config.mode==='click'&&active.config.click.target==='cursor')||(active.config.mode==='scroll'&&active.config.scroll.target==='cursor'))){
+        try{await injectCursorTracker(id);}catch(_){}
+      }
+      if(!isAlive(active)||active.workflowState?.paused)return;
+      if(active.config.mode==='click'){
+        if(active.timeoutId!==null)clearTimeout(active.timeoutId);
+        active.timeoutId=setTimeout(()=>{if(isAlive(active))void pulse(active);},Math.max(100,active.ms));
+      }else if(active.config.mode==='scroll'){
+        const previous=active.coreTask;
+        if(previous)try{await previous;}catch(_){}
+        if(isAlive(active)&&!active.workflowState?.paused&&!active.navigationPending)active.coreTask=runScroll(active,true);
+      }
+    })();
   }
   if(sessions.has(id) && change.status==='loading'){
     const s=sessions.get(id),ws=s.workflowState,step=ws?.currentStep;
+    if(s.config.mode==='scroll'&&Date.now()-(s.lastScrollDispatchedAt||0)<2500){
+      s.navigationPending=true;
+      if(s.timeoutId!==null){clearTimeout(s.timeoutId);s.timeoutId=null;}
+      cancelBurstDelay(s);
+      return;
+    }
     if(s.config.mode==='click'&&Date.now()-(s.lastClickDispatchedAt||0)<3000){
       s.navigationPending=true;
       if(s.timeoutId!==null){clearTimeout(s.timeoutId);s.timeoutId=null;}
