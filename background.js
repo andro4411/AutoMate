@@ -257,7 +257,7 @@ async function applyMobileDeviceToTab(tabId,p){
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'position-capture'};
   const browser=String(p.browser||''),version=String(p.version||''),platform=String(p.platform||'');
   if(!['chrome','edge','firefox','safari','opera','brave','vivaldi'].includes(browser)||
-    !/^\d{1,3}(?:\.\d{1,3})?$/.test(version)||!['windows','mac','linux'].includes(platform))
+    !/^\d{1,3}(?:\.\d{1,3}){0,2}$/.test(version)||!['windows','mac','linux'].includes(platform))
     throw new Error('Invalid desktop browser profile.');
   let attached=false;
   if(!sessions.has(tabId)&&!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){
