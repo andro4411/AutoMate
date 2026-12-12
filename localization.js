@@ -302,8 +302,8 @@
     if(!originalText.has(node) || (lastText.has(node) && node.nodeValue !== lastText.get(node))) originalText.set(node,node.nodeValue);
     const source=originalText.get(node).trim();
     if(!source) return;
-    const leading=originalText.get(node).match(/^\\s*/)?.[0]||'';
-    const trailing=originalText.get(node).match(/\\s*$/)?.[0]||'';
+    const leading=originalText.get(node).match(/^\s*/)?.[0]||'';
+    const trailing=originalText.get(node).match(/\s*$/)?.[0]||'';
     const next=leading+translate(source)+trailing;
     if(node.nodeValue!==next) node.nodeValue=next;
     lastText.set(node,next);
