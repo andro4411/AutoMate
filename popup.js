@@ -16,7 +16,7 @@ const modeBtns=[...document.querySelectorAll('[data-mode]')];
 const THEME_KEY='uiTheme';
 const COLLAPSE_KEY='popupCollapsed';
 const SHORTCUTS_KEY='customShortcuts';
-const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:true,key:'A',code:'KeyA'},stop:{ctrl:false,alt:false,shift:false,key:'',code:''}};
+const DEFAULT_SHORTCUTS={toggle:{ctrl:true,alt:true,shift:false,key:'Y',code:'KeyY'},stop:{ctrl:false,alt:false,shift:false,key:'',code:''}};
 let popupCollapsed=false;
 function setCaptureGuard(active){
   if(!active){const port=capturePort;capturePort=null;try{port?.disconnect();}catch(_){}return;}
@@ -539,7 +539,7 @@ function validShortcuts(value){
     (value.toggle?.key==='S'&&value.toggle?.alt===true&&value.toggle?.shift===true&&!value.toggle?.ctrl)||
     (value.toggle?.key==='A'&&value.toggle?.alt===true&&!value.toggle?.shift&&!value.toggle?.ctrl)
   );
-  const oldDefaultToggle=value.toggle?.key==='A'&&value.toggle?.alt===true&&!value.toggle?.shift&&!value.toggle?.ctrl;
+  const oldDefaultToggle=value.toggle?.key==='A'&&value.toggle?.alt===true&&!value.toggle?.ctrl;
   const oldDefaultStopUnset=!value.stop?.key;
   if(legacyDefault||(oldDefaultToggle&&oldDefaultStopUnset))return defaults;
   for(const name of ['toggle','stop']){
