@@ -162,25 +162,27 @@
     <section class="settings-page-card device-emulation-card" aria-labelledby="deviceEmulationTitle">
       <div class="settings-card-head"><span class="settings-card-icon" aria-hidden="true">▣</span><div><h3 id="deviceEmulationTitle">Device &amp; Browser User-Agent</h3><p>Choose a device and browser, then set the language and time zone independently. Locale is derived automatically from the selected language.</p></div></div>
       <div class="device-emulation-controls">
-        <label for="desktopProfile">Device profile</label>
-        <div class="device-picker" id="devicePicker"><button type="button" class="device-picker-trigger" id="devicePickerTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="devicePickerValue">Windows 11 Desktop</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="devicePickerMenu" role="listbox" aria-label="Device profile" hidden></div></div>
+        <div class="device-control-field"><label for="desktopProfile">Device profile</label>
+        <div class="device-picker" id="devicePicker"><button type="button" class="device-picker-trigger" id="devicePickerTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="devicePickerValue">Windows 11 Desktop</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="devicePickerMenu" role="listbox" aria-label="Device profile" hidden></div></div></div>
         <select id="desktopProfile" class="device-profile-native" aria-hidden="true" tabindex="-1">
           <optgroup label="Windows PCs"><option value="win11">Windows 11 Desktop</option><option value="win11-workstation">Windows 11 Workstation</option><option value="win11-gaming">Windows 11 Gaming PC</option><option value="win10">Windows 10 Desktop</option></optgroup>
           <optgroup label="Apple Mac desktops"><option value="mac-mini">Apple Mac mini</option><option value="imac">Apple iMac</option><option value="mac-studio">Apple Mac Studio</option></optgroup>
           <optgroup label="Linux desktops"><option value="ubuntu">Ubuntu Desktop / Workstation</option><option value="fedora">Fedora Workstation</option><option value="debian">Debian Desktop</option><option value="arch">Arch Linux Desktop</option></optgroup>
         </select>
-        <label for="agentLanguage">Language</label>
-        <div class="device-picker" id="agentLanguagePicker"><button type="button" class="device-picker-trigger" id="agentLanguageTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="agentLanguageValue">English</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="agentLanguageMenu" role="listbox" aria-label="Language" hidden></div></div>
+        <div class="device-control-field"><label for="agentLanguage">Language</label>
+        <div class="device-picker" id="agentLanguagePicker"><button type="button" class="device-picker-trigger" id="agentLanguageTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="agentLanguageValue">English</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="agentLanguageMenu" role="listbox" aria-label="Language" hidden></div></div></div>
         <select id="agentLanguage" class="device-profile-native" aria-hidden="true" tabindex="-1"></select>
-        <label for="timezone">Time zone</label>
-        <div class="device-picker" id="timezonePicker"><button type="button" class="device-picker-trigger" id="timezoneTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="timezoneValue">UTC</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="timezoneMenu" role="listbox" aria-label="Time zone" hidden></div></div>
+        <div class="device-control-field"><label for="timezone">Time zone</label>
+        <div class="device-picker" id="timezonePicker"><button type="button" class="device-picker-trigger" id="timezoneTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="timezoneValue">UTC</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="timezoneMenu" role="listbox" aria-label="Time zone" hidden></div></div></div>
         <select id="timezone" class="device-profile-native" aria-hidden="true" tabindex="-1"></select>
-        <label id="browserLabel" for="browserProfile">Browser</label>
-        <select id="browserProfile">
+        <div class="device-control-field" id="browserField"><label id="browserLabel" for="browserProfile">Browser</label>
+        <div class="device-picker" id="browserPicker"><button type="button" class="device-picker-trigger" id="browserTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="browserValue">Google Chrome</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="browserMenu" role="listbox" aria-label="Browser" hidden></div></div>
+        <select id="browserProfile" class="device-profile-native">
           <option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="firefox">Mozilla Firefox</option><option value="safari">Apple Safari (macOS)</option><option value="opera">Opera</option><option value="brave">Brave</option><option value="vivaldi">Vivaldi</option>
-        </select>
-        <label id="browserVersionLabel" for="browserVersion">Browser version</label>
-        <select id="browserVersion"></select>
+        </select></div>
+        <div class="device-control-field" id="browserVersionField"><label id="browserVersionLabel" for="browserVersion">Browser version</label>
+        <div class="device-picker" id="browserVersionPicker"><button type="button" class="device-picker-trigger" id="browserVersionTrigger" aria-haspopup="listbox" aria-expanded="false"><span id="browserVersionValue">159 · Current Stable</span><span class="device-picker-chevron" aria-hidden="true">▾</span></button><div class="device-picker-menu" id="browserVersionMenu" role="listbox" aria-label="Browser version" hidden></div></div>
+        <select id="browserVersion" class="device-profile-native"></select></div>
         <div class="device-emulation-actions"><button type="button" class="settings-theme-option selected" id="deviceApply">Apply to all tabs</button><button type="button" class="settings-quiet-button" id="deviceReset">Reset all tabs</button></div>
         <p class="settings-footnote" id="deviceFeedback" role="status" aria-live="polite">Applies device identity, language headers, a locale derived from the selected language, and the selected time zone. The actual browser engine and IP address do not change. Reload pages after applying.</p>
       </div>
