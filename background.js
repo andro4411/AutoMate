@@ -316,6 +316,8 @@ async function applyMobileDeviceToTab(tabId,p){
     }
   }
   const language=typeof p.acceptLanguage==='string'&&p.acceptLanguage.length<=160?p.acceptLanguage:'en-US,en;q=0.9';
+  if(p.countryCode!==undefined&&(typeof p.countryCode!=='string'||!/^[A-Z]{2}$/.test(p.countryCode)))throw new Error('Invalid country profile.');
+  if(p.languageCode!==undefined&&(typeof p.languageCode!=='string'||!/^[a-z]{2,3}$/.test(p.languageCode)))throw new Error('Invalid language profile.');
   const cdpParams={userAgent:ua,platform:navigatorPlatform,acceptLanguage:language};
   if(metadata)cdpParams.userAgentMetadata=metadata;
   try{
