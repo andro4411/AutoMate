@@ -1812,7 +1812,8 @@ async function stopWindowCycle(){
   return {ok:true,cycle:{enabled:false}};
 }
 async function startWindowCycle(message){
-  const windowId=safeInt(message.windowId,-1,1,2147483647);
+  const windowId=Number(message.windowId);
+  if(!Number.isSafeInteger(windowId)||windowId<0)throw new Error('The target Chrome window could not be identified.');
   const intervalMs=safeInt(message.intervalMs,0,30000,2592000000);
   const activeMs=safeInt(message.activeMs,0,30000,2592000000);
   if(windowId<1)throw new Error('The target Chrome window could not be identified.');
