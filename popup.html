@@ -123,7 +123,7 @@
     <section id="refreshPane" role="tabpanel" aria-labelledby="tab-refresh" hidden>
       <div class="pane-heading"><span class="pane-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 11.6-2L20 9M4 15l2.4 3A7 7 0 0 0 18 16"/></svg></span><div><h1>Auto Refresher</h1><p>Reload this page on your schedule.</p></div></div>
       <div class="refresh-settings-card">
-        <div class="refresh-field" id="refreshFixedRow"><label for="refreshInterval">Refresh every</label><div class="refresh-number-unit"><input id="refreshInterval" type="number" min="1" max="86400" step="0.001" value="30" aria-describedby="refreshTimingHint"><span>seconds</span></div></div>
+        <div class="refresh-field" id="refreshFixedRow"><label for="refreshInterval">Refresh every</label><div class="refresh-number-unit"><input id="refreshInterval" type="number" min="0.01" max="86400" step="0.01" value="30" aria-describedby="refreshTimingHint"><span>seconds</span></div></div>
         <label class="refresh-random-toggle"><input id="refreshRandom" type="checkbox">Random interval<span class="field-hint">Choose a new delay after each reload.</span></label>
         <div class="refresh-random-range" id="refreshRandomRange" hidden><label for="refreshMin">From</label><input id="refreshMin" type="number" min="1" max="86400" step="0.001" value="10"><label for="refreshMax">to</label><input id="refreshMax" type="number" min="1" max="86400" step="0.001" value="30"><span>seconds</span></div>
         <p id="refreshTimingHint" class="field-hint refresh-timing-hint">The first reload starts after 30 seconds.</p>
