@@ -102,6 +102,28 @@ const DESKTOP_BROWSERS={
   brave:{name:"Brave",versions:[{value:"1.101.63",engineVersion:"159",label:"1.101.63 · Current Stable"}]},
   vivaldi:{name:"Vivaldi",versions:[{value:"8.3",engineVersion:"156",label:"8.3 · Current Stable"}]}
 };
+const AGENT_LANGUAGES=[
+ {id:"en-US",name:"English · United States",acceptLanguage:"en-US,en;q=0.9",locale:"en_US",timezone:"America/New_York",geo:{latitude:40.7128,longitude:-74.006,accuracy:1200}},
+ {id:"en-GB",name:"English · United Kingdom",acceptLanguage:"en-GB,en;q=0.9",locale:"en_GB",timezone:"Europe/London",geo:{latitude:51.5072,longitude:-0.1276,accuracy:1200}},
+ {id:"de-DE",name:"Deutsch · Deutschland",acceptLanguage:"de-DE,de;q=0.9,en;q=0.7",locale:"de_DE",timezone:"Europe/Berlin",geo:{latitude:52.52,longitude:13.405,accuracy:1200}},
+ {id:"fr-FR",name:"Français · France",acceptLanguage:"fr-FR,fr;q=0.9,en;q=0.6",locale:"fr_FR",timezone:"Europe/Paris",geo:{latitude:48.8566,longitude:2.3522,accuracy:1200}},
+ {id:"ru-RU",name:"Русский · Россия",acceptLanguage:"ru-RU,ru;q=0.9,en;q=0.5",locale:"ru_RU",timezone:"Europe/Moscow",geo:{latitude:55.7558,longitude:37.6173,accuracy:1200}},
+ {id:"ka-GE",name:"ქართული · საქართველო",acceptLanguage:"ka-GE,ka;q=0.9,ru;q=0.5,en;q=0.4",locale:"ka_GE",timezone:"Asia/Tbilisi",geo:{latitude:41.7151,longitude:44.8271,accuracy:1200}},
+ {id:"he-IL",name:"עברית · ישראל",acceptLanguage:"he-IL,he;q=0.9,en;q=0.6",locale:"he_IL",timezone:"Asia/Jerusalem",geo:{latitude:32.0853,longitude:34.7818,accuracy:1200}},
+ {id:"uk-UA",name:"Українська · Україна",acceptLanguage:"uk-UA,uk;q=0.9,ru;q=0.5",locale:"uk_UA",timezone:"Europe/Kyiv",geo:{latitude:50.4501,longitude:30.5234,accuracy:1200}},
+ {id:"es-ES",name:"Español · España",acceptLanguage:"es-ES,es;q=0.9,en;q=0.5",locale:"es_ES",timezone:"Europe/Madrid",geo:{latitude:40.4168,longitude:-3.7038,accuracy:1200}},
+ {id:"es-MX",name:"Español · México",acceptLanguage:"es-MX,es;q=0.9,en;q=0.4",locale:"es_MX",timezone:"America/Mexico_City",geo:{latitude:19.4326,longitude:-99.1332,accuracy:1200}},
+ {id:"ar-AE",name:"العربية · الإمارات",acceptLanguage:"ar-AE,ar;q=0.9,en;q=0.6",locale:"ar_AE",timezone:"Asia/Dubai",geo:{latitude:25.2048,longitude:55.2708,accuracy:1200}},
+ {id:"tr-TR",name:"Türkçe · Türkiye",acceptLanguage:"tr-TR,tr;q=0.9,en;q=0.5",locale:"tr_TR",timezone:"Europe/Istanbul",geo:{latitude:41.0082,longitude:28.9784,accuracy:1200}},
+ {id:"pl-PL",name:"Polski · Polska",acceptLanguage:"pl-PL,pl;q=0.9,en;q=0.5",locale:"pl_PL",timezone:"Europe/Warsaw",geo:{latitude:52.2297,longitude:21.0122,accuracy:1200}},
+ {id:"it-IT",name:"Italiano · Italia",acceptLanguage:"it-IT,it;q=0.9,en;q=0.5",locale:"it_IT",timezone:"Europe/Rome",geo:{latitude:41.9028,longitude:12.4964,accuracy:1200}},
+ {id:"pt-BR",name:"Português · Brasil",acceptLanguage:"pt-BR,pt;q=0.9,en;q=0.4",locale:"pt_BR",timezone:"America/Sao_Paulo",geo:{latitude:-23.5505,longitude:-46.6333,accuracy:1200}},
+ {id:"ja-JP",name:"日本語 · 日本",acceptLanguage:"ja-JP,ja;q=0.9,en;q=0.4",locale:"ja_JP",timezone:"Asia/Tokyo",geo:{latitude:35.6762,longitude:139.6503,accuracy:1200}},
+ {id:"ko-KR",name:"한국어 · 대한민국",acceptLanguage:"ko-KR,ko;q=0.9,en;q=0.4",locale:"ko_KR",timezone:"Asia/Seoul",geo:{latitude:37.5665,longitude:126.978,accuracy:1200}},
+ {id:"zh-CN",name:"简体中文 · 中国",acceptLanguage:"zh-CN,zh;q=0.9,en;q=0.3",locale:"zh_CN",timezone:"Asia/Shanghai",geo:{latitude:31.2304,longitude:121.4737,accuracy:1200}}
+];
+const getAgentLanguage=id=>AGENT_LANGUAGES.find(item=>item.id===id)||AGENT_LANGUAGES[0];
+
 const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:true,key:'A',code:'KeyA'},stop:{ctrl:false,alt:false,shift:false,key:'',code:''}};
 let popupCollapsed=false;
 function setCaptureGuard(active){
@@ -981,6 +1003,26 @@ function renderDevicePicker(){
   document.addEventListener('click',e=>{if(!e.target.closest('#devicePicker')){trigger.setAttribute('aria-expanded','false');menu.hidden=true;}});
   window.updateDevicePicker();
 }
+function renderAgentLanguagePicker(){
+  const menu=$('#agentLanguageMenu'),trigger=$('#agentLanguageTrigger'),value=$('#agentLanguageValue'),native=$('#agentLanguage');
+  if(!menu||!trigger||!native)return;
+  menu.replaceChildren();native.replaceChildren();
+  for(const item of AGENT_LANGUAGES){
+    const option=document.createElement('option');option.value=item.id;option.textContent=item.name;native.append(option);
+    const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=item.id;button.textContent=item.name;
+    button.addEventListener('click',()=>{native.value=item.id;updateAgentLanguagePicker(item.id);trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
+    menu.append(button);
+  }
+  trigger.addEventListener('click',()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));menu.hidden=open;if(!open)menu.scrollTop=0;});
+  document.addEventListener('click',e=>{if(!e.target.closest('#agentLanguagePicker')){trigger.setAttribute('aria-expanded','false');menu.hidden=true;}});
+}
+function updateAgentLanguagePicker(id){
+  const native=$('#agentLanguage'),value=$('#agentLanguageValue'),menu=$('#agentLanguageMenu');
+  if(!native||!value||!menu)return;
+  const selected=getAgentLanguage(id);native.value=selected.id;value.textContent=selected.name;
+  menu.querySelectorAll('.device-picker-option').forEach(el=>{const active=el.dataset.value===native.value;el.classList.toggle('selected',active);el.setAttribute('aria-selected',String(active));});
+}
+
 function updateBrowserCompatibility(){
   const device=getDeviceProfile($('#desktopProfile')?.value);
   const mobile=!!device&&device.type!=='desktop';
@@ -1015,7 +1057,7 @@ async function refreshDeviceProfileUI(){
     const deviceId=saved?.id||'win11';
     select.value=getDeviceProfile(deviceId)?deviceId:'win11';window.updateDevicePicker?.();
     $('#browserProfile').value=DESKTOP_BROWSERS[saved?.browser]?saved.browser:'chrome';
-    updateBrowserCompatibility();renderBrowserVersions(saved?.version||null);
+    updateBrowserCompatibility();renderBrowserVersions(saved?.version||null);updateAgentLanguagePicker(saved?.languageId||'en-US');
   }catch(e){feedback.textContent='Could not read saved device profile: '+e.message;}
 }
 $('#deviceApply').addEventListener('click',async()=>{
@@ -1029,7 +1071,8 @@ $('#deviceApply').addEventListener('click',async()=>{
   if(!device||!selectedVersion){feedback.textContent='Choose a valid device and browser profile.';return;}
   button.disabled=true;feedback.textContent='Applying device profile…';
   try{
-    const profile={...device,browser,version,engineVersion:selectedVersion.engineVersion,name:device.name+' · '+(mobile?(browser==='safari'?'Safari':'Chrome'):DESKTOP_BROWSERS[browser].name+' '+version)};
+    const agentLanguage=getAgentLanguage($('#agentLanguage')?.value||'en-US');
+    const profile={...device,browser,version,engineVersion:selectedVersion.engineVersion,...agentLanguage,languageId:agentLanguage.id,name:device.name+' · '+(mobile?(browser==='safari'?'Safari':'Chrome'):DESKTOP_BROWSERS[browser].name+' '+version)+' · '+agentLanguage.id};
     const result=await send({type:'SET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id,profile});
     feedback.textContent=profile.name+' applied to '+(result.applied||0)+' open tabs. Reload already-open pages once; new tabs will use it automatically.';
   }catch(e){feedback.textContent='Could not apply profile: '+e.message;}
@@ -1040,7 +1083,7 @@ $('#deviceReset').addEventListener('click',async()=>{
   button.disabled=true;feedback.textContent='Restoring the default profile…';
   try{
     await send({type:'RESET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id});
-    $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();updateBrowserCompatibility();
+    $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();updateBrowserCompatibility();updateAgentLanguagePicker('en-US');
     feedback.textContent='Default device profile restored. Reload the page.';
   }catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
@@ -1105,7 +1148,7 @@ document.body.setAttribute('aria-busy','true');
     await applyTheme(local[THEME_KEY]||'light', false);
     setCollapsed(local[COLLAPSE_KEY]||false, false);
     renderProfiles();
-    renderDevicePicker();await refreshDeviceProfileUI();
+    renderDevicePicker();renderAgentLanguagePicker();await refreshDeviceProfileUI();
     updateShortcutUI();
     initialized=true;document.body.setAttribute('aria-busy','false');
     render();
