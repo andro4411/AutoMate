@@ -533,3 +533,6 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .device-profile-native { display:none !important; }
 .device-emulation-controls { align-items:start; }
 .device-emulation-controls > label { padding-top:11px; }
+
+/* Agent language picker shares the device selector appearance. */
+#agentLanguagePicker { position:relative; width:100%; min-width:0; }
