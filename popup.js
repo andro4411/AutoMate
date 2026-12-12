@@ -598,17 +598,6 @@ function showRateNotice(message){
   clearTimeout(rateNoticeTimer);
   rateNoticeTimer=setTimeout(()=>{el.hidden=true;},4500);
 }
-$('#rateButton').addEventListener('click',async()=>{
-  const id=(isEdge?EDGE_ADDONS_EXTENSION_ID:CHROME_WEB_STORE_EXTENSION_ID).trim();
-  if(!/^[a-p]{32}$/.test(id)){
-    showRateNotice('Chrome Web Store reviews will be available after the Chrome listing is published.');
-    return;
-  }
-  try{await chrome.tabs.create({url:(isEdge?'https://microsoftedge.microsoft.com/addons/detail/':'https://chromewebstore.google.com/detail/')+id});}
-  catch(e){showRateNotice('Could not open the store listing: '+e.message);}
-});
-$('#rateButton').title=isEdge?'Rate AutoTabClicker on Microsoft Edge Add-ons':'Rate AutoTabClicker on Chrome Web Store';
-
 $('#collapsedAction').addEventListener('click',()=>$('#toggle').click());
 // Auto Scroll controls are included for all users.
 document.querySelectorAll('[data-scroll-direction]').forEach(b=>b.addEventListener('click',()=>modify(()=>{config.scroll.direction=b.dataset.scrollDirection;})));
