@@ -941,7 +941,7 @@ document.body.setAttribute('aria-busy','true');
       finally{polling=false;}
     },350);
   } catch(e) {
-    console.error('AutoTabClicker popup initialization:',e);
+    console.error('AutoMate popup initialization:',e);
     config={scroll:{direction:'down',steps:3,target:'center',intervalMs:1000,random:false,minMs:700,maxMs:1400,delayMs:0,stop:'never',cycles:100,smoothRandom:false,smoothSpeed:'balanced'},sequence:{steps:[],repeat:'once',cycles:3,gapMs:1000},mode:'key',key:'c',code:'KeyC',modifiers:{ctrl:false,alt:false,shift:false},action:'tap',interval:{h:0,m:0,s:0,ms:300},repeat:'until',count:100,secondary:{enabled:false,key:'d',code:'KeyD',count:5,interval:{h:0,m:1,s:0,ms:0}},tertiary:{enabled:false,key:'x',code:'KeyX',count:3,interval:{h:0,m:2,s:0,ms:0}},click:{button:'left',target:'cursor',x:300,y:260,selector:'',pickedTabId:null,label:'',smart:smartDefaults()}};
     state={status:'error',error:e.message,count:0,elapsed:0};
     customShortcuts=cloneShortcuts(DEFAULT_SHORTCUTS);
