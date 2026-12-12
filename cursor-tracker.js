@@ -1,4 +1,4 @@
-/* automate.com v1.8: stores last *real* pointer position in this tab.
+/* AutoMate: stores last *real* pointer position in this tab.
    This file is injected via chrome.scripting.executeScript(world: 'MAIN').
    No global desktop cursor access, no polling messages, no network requests. */
 (() => {
