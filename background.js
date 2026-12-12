@@ -542,8 +542,8 @@ async function tapClick(s,owner=null) {
   const button=s.config.click.button;
   const flags={left:1,right:2,middle:4}[button];
   try {
-    await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,buttons:flags,clickCount:1});
     const activeSession=owner||s;if(activeSession&&Number.isInteger(activeSession.tabId))activeSession.lastClickDispatchedAt=Date.now();
+    await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mousePressed',x,y,button,buttons:flags,clickCount:1});
   } finally {
     // Release even if a page navigates or the press command fails partway through.
     try {await cdp(s.tabId,'Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button,buttons:0,clickCount:1});} catch (_) {}
@@ -958,7 +958,6 @@ async function pulse(s) {
       else await tapKey(s);
     });
     if (!isAlive(s) || !executed) return;
-    if (s.navigationPending) return;
     if (!dispatched) {
       s.timeoutId=setTimeout(() => pulse(s), s.ms);
       return;
@@ -967,6 +966,9 @@ async function pulse(s) {
     if (s.config.repeat==='fixed' && s.count>=s.config.count) {
       await stopAutomation(s.tabId,'','completed'); return;
     }
+    // A click that caused a page load is already counted. Wait for the new
+    // document before scheduling the next repeated click.
+    if(s.navigationPending)return;
     // Priority keys must finish before the first key gets scheduled again.
     if(!s.priorityBusy&&!s.workflowState?.paused)s.timeoutId=setTimeout(() => pulse(s), s.ms);
   } catch(e) {
