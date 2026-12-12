@@ -3,8 +3,8 @@
   "manifest_version": 3,
   "name": "AutoMate",
   "short_name": "AutoMate",
-  "description": "Desktop browser identity emulation and browser automation for Chrome and Edge.",
-  "version": "2.16.12",
+  "description": "Desktop, smartphone and tablet device emulation with browser automation for Chrome and Edge.",
+  "version": "2.16.13",
   "minimum_chrome_version": "118",
   "permissions": [
     "activeTab",
