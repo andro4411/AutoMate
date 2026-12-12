@@ -17,6 +17,7 @@ const DEFAULTS = Object.freeze({
 
 // Each tab owns its debugger attachment, timers, input queue and run state.
 const sessions = new Map();
+const mobileDeviceDebuggerTabs = new Set();
 const lastStates = new Map();
 const startingTabs = new Set();
 const startAttempts = new Map();
@@ -1648,6 +1649,42 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       return handleHubMessage(message);
     }
     switch(message?.type){
+      case 'SET_MOBILE_DEVICE':{
+        if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
+        if(!Number.isInteger(tabId))throw new Error('Choose a browser tab first.');
+        const p=message.profile;
+        if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.os!=='string'||typeof p.model!=='string'||!Number.isInteger(p.width)||!Number.isInteger(p.height)||!Number.isFinite(p.dpr)||p.width<320||p.width>1200||p.height<500||p.height>2400||p.dpr<1||p.dpr>4)throw new Error('Invalid mobile device profile.');
+        if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))throw new Error('Finish position recording before applying a device profile.');
+        const tab=await chrome.tabs.get(tabId);if(!/^https?:\/\//i.test(tab.url||''))throw new Error('Open a normal HTTP(S) webpage first.');
+        let attached=false;
+        if(!sessions.has(tabId)&&!mobileDeviceDebuggerTabs.has(tabId)){
+          await chrome.debugger.attach({tabId},'1.3');mobileDeviceDebuggerTabs.add(tabId);attached=true;
+        }
+        const isIPad=p.os.startsWith('iPadOS'),isApple=isIPad||p.os.startsWith('iOS');
+        const ua=isApple
+          ? (isIPad?'Mozilla/5.0 (iPad; CPU OS '+p.os.replace('iPadOS ','')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1':'Mozilla/5.0 (iPhone; CPU iPhone OS '+p.os.replace('iOS ','')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+          : 'Mozilla/5.0 (Linux; Android '+p.os.replace('Android ','')+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+        try{
+          await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9'});
+          await cdp(tabId,'Emulation.setDeviceMetricsOverride',{width:p.width,height:p.height,deviceScaleFactor:p.dpr,mobile:!isIPad,screenWidth:p.width,screenHeight:p.height});
+          await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+          return {ok:true,profileName:p.name};
+        }catch(error){
+          if(attached){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){}}
+          throw new Error('Could not apply mobile emulation: '+(error.message||String(error)));
+        }
+      }
+      case 'RESET_MOBILE_DEVICE':{
+        if(!isExtensionUiSender(sender))throw new Error('Reset a device profile from the AutoMate popup.');
+        if(!Number.isInteger(tabId))throw new Error('Choose a browser tab first.');
+        const own=mobileDeviceDebuggerTabs.has(tabId);
+        if(!own&&!sessions.has(tabId))return {ok:true};
+        await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:''}).catch(()=>{});
+        await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
+        await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false}).catch(()=>{});
+        if(own){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){}}
+        return {ok:true};
+      }
       case 'GET_STATE':{
         const recording=await actionRecorder.status(tabId);
         return {state:getStatus(tabId),saved:await readTabConfig(tabId),recording,
@@ -1732,6 +1769,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
 chrome.tabs.onRemoved.addListener(id=>{
   void actionRecorder.stop(id,'Recording ended because the tab was closed.').finally(()=>chrome.storage.session.remove(configKey(id))).catch(()=>{});
   const attempt=startAttempts.get(id);if(attempt)attempt.cancelled=true;
+  if(mobileDeviceDebuggerTabs.has(id)){mobileDeviceDebuggerTabs.delete(id);void chrome.debugger.detach({tabId:id}).catch(()=>{});}
   if(sessions.has(id))void stopAutomation(id,'Target tab was closed.').finally(()=>lastStates.delete(id));
   lastStates.delete(id);
   if(pendingPicker?.tabId===id)void cancelPendingPicker(pendingPicker).catch(()=>{});
@@ -1802,6 +1840,7 @@ chrome.tabs.onUpdated.addListener((id,change,tab)=>{
   }
 });
 chrome.debugger.onDetach.addListener((source,reason)=>{
+  mobileDeviceDebuggerTabs.delete(source.tabId);
   const capture=pointCaptureLeases.get(source.tabId);
   if(capture&&!capture.releasing){
     capture.attached=false;
