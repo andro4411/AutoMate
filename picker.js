@@ -65,6 +65,8 @@
   function keepTargetMarker(spec){
     try{
       window.__autoMateTargetMarkerV1?.cleanup?.();
+      document.querySelectorAll('[data-automate-target-marker]').forEach(marker=>marker.remove());
+      delete window.__autoMateTargetMarkerV1;
       const ring=document.createElement('div');
       const center=document.createElement('span');
       ring.setAttribute('data-automate-target-marker','');
