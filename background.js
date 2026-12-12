@@ -286,7 +286,7 @@ async function applyMobileDeviceToTab(tabId,p){
       };
     }
   }else if(platform==='ios'){
-    const iosVersion=String(p.osVersion||'26.0').replace(/\\./g,'_');
+    const iosVersion=String(p.osVersion||'26.0').replace(/\. /g,'_');
     const deviceToken=type==='tablet'?'iPad':'iPhone';
     ua='Mozilla/5.0 ('+deviceToken+'; CPU OS '+iosVersion+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+version+' Mobile/15E148 Safari/604.1';
     navigatorPlatform='iPhone';
