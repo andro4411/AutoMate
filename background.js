@@ -1804,7 +1804,7 @@ async function clearWindowCycleAlarms(){
   await Promise.all([chrome.alarms.clear(WINDOW_CYCLE_OPEN_ALARM),chrome.alarms.clear(WINDOW_CYCLE_MINIMIZE_ALARM)]);
 }
 function createWindowCycleAlarm(name,delayMs){
-  chrome.alarms.create(name,{delayInMinutes:Math.max(0.5,delayMs/60000)});
+  chrome.alarms.create(name,{delayInMinutes:Math.max(1/60,delayMs/60000)});
 }
 async function stopWindowCycle(){
   await clearWindowCycleAlarms();
@@ -1814,8 +1814,8 @@ async function stopWindowCycle(){
 async function startWindowCycle(message){
   const windowId=Number(message.windowId);
   if(!Number.isSafeInteger(windowId)||windowId<0)throw new Error('The target Chrome window could not be identified.');
-  const intervalMs=safeInt(message.intervalMs,0,30000,2592000000);
-  const activeMs=safeInt(message.activeMs,0,30000,2592000000);
+  const intervalMs=safeInt(message.intervalMs,0,1000,2592000000);
+  const activeMs=safeInt(message.activeMs,0,1000,2592000000);
   if(windowId<1)throw new Error('The target Chrome window could not be identified.');
   if(intervalMs<=activeMs)throw new Error('The opening interval must be longer than the active duration.');
   await chrome.windows.get(windowId);
