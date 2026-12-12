@@ -171,7 +171,6 @@ function showSettings(show){
   $('#shortcutFeedback').textContent='';
   syncSettingsTheme();
   updateShortcutUI();
-  if(show) void refreshWindowCycleUI();
   if(show) $('#settingsTitle').focus(); else $('#settingsLink').focus();
 }
 function activeOverlay(){return null;}
@@ -950,52 +949,6 @@ $('#save').addEventListener('click',async()=>{
   }catch(e){reportError(e.message);}
 });
 $('#settingsLink').addEventListener('click',e=>{e.preventDefault();showSettings(!settingsIsOpen());});
-
-function windowCycleValue(inputId,unitId){
-  const amount=Number($('#'+inputId).value),unit=$('#'+unitId).value;
-  if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a value greater than zero.');
-  return Math.round(amount*(unit==='m'?60000:unit==='s'?1000:1));
-}
-function windowCycleDisplay(ms){
-  if(ms%60000===0)return (ms/60000)+' min';
-  if(ms%1000===0)return (ms/1000)+' sec';
-  return ms+' ms';
-}
-async function refreshWindowCycleUI(){
-  const feedback=$('#windowCycleFeedback');if(!feedback)return;
-  try{
-    const result=await send({type:'WINDOW_CYCLE_GET'});
-    const cycle=result.cycle;
-    if(cycle?.enabled){
-      feedback.textContent='Active · opens every '+windowCycleDisplay(cycle.intervalMs)+' for '+windowCycleDisplay(cycle.activeMs)+'.';
-      $('#windowCycleStart').textContent='Update cycle';
-    }else{
-      feedback.textContent='Cycle is stopped.';
-      $('#windowCycleStart').textContent='Start cycle';
-    }
-  }catch(e){feedback.textContent='Could not read cycle status: '+e.message;}
-}
-$('#windowCycleStart').addEventListener('click',async()=>{
-  const button=$('#windowCycleStart'),feedback=$('#windowCycleFeedback');
-  try{
-    if(!activeTab?.windowId)throw new Error('Could not identify this Chrome window. Reopen AutoMate from the window you want to control.');
-    const intervalMs=windowCycleValue('windowCycleInterval','windowCycleIntervalUnit');
-    const activeMs=windowCycleValue('windowCycleActive','windowCycleActiveUnit');
-    if(intervalMs<1000||activeMs<1000)throw new Error('Both values must be at least 1 second.');
-    if(intervalMs<=activeMs)throw new Error('The opening interval must be longer than the active duration.');
-    button.disabled=true;feedback.textContent='Starting cycle…';
-    const result=await send({type:'WINDOW_CYCLE_START',windowId:activeTab.windowId,intervalMs,activeMs});
-    feedback.textContent='Active · this window opens every '+windowCycleDisplay(intervalMs)+' for '+windowCycleDisplay(activeMs)+'.';
-    button.textContent='Update cycle';
-  }catch(e){feedback.textContent=e.message||String(e);}
-  finally{button.disabled=false;}
-});
-$('#windowCycleStop').addEventListener('click',async()=>{
-  const button=$('#windowCycleStop'),feedback=$('#windowCycleFeedback');button.disabled=true;
-  try{await send({type:'WINDOW_CYCLE_STOP'});feedback.textContent='Cycle is stopped.';$('#windowCycleStart').textContent='Start cycle';}
-  catch(e){feedback.textContent='Could not stop cycle: '+e.message;}
-  finally{button.disabled=false;}
-});
 
 async function openAutomationHub(){
   try{
