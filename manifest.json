@@ -1,7 +1,7 @@
 {
   "update_url": "https://clients2.google.com/service/update2/crx",
   "manifest_version": 3,
-  "name": "AutoMate – Browser Automation",
+  "name": "AutoMate",
   "short_name": "AutoMate",
   "description": "Browser automation: auto clicks, key presses, recording, refreshing and verified workflows in Chrome and Edge.",
   "version": "2.16.1",
@@ -13,7 +13,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "AutoMate – Browser Automation",
+    "default_title": "AutoMate",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
