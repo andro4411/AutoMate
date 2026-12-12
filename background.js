@@ -253,56 +253,89 @@ function getStatus(tabId) {
 function cdp(tabId, method, params) { return chrome.debugger.sendCommand({tabId},method,params); }
 async function applyMobileDeviceToTab(tabId,p){
   const tab=await chrome.tabs.get(tabId);
-  if(!/^https?:\/\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
+  if(!/^https?:\\/\\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'position-capture'};
-  const browser=String(p.browser||''),version=String(p.version||''),platform=String(p.platform||'');
+  const browser=String(p.browser||''),version=String(p.version||''),platform=String(p.platform||''),type=String(p.type||'desktop');
   if(!['chrome','edge','firefox','safari','opera','brave','vivaldi'].includes(browser)||
-    !/^\d{1,3}(?:\.\d{1,3}){0,2}$/.test(version)||!['windows','mac','linux'].includes(platform))
-    throw new Error('Invalid desktop browser profile.');
+    !/^\\d{1,3}(?:\\.\\d{1,3}){0,2}$/.test(version)||
+    !['windows','mac','linux','android','ios'].includes(platform)||
+    !['desktop','mobile','tablet'].includes(type))throw new Error('Invalid device or browser profile.');
+  if(type!=='desktop'&&(!Number.isFinite(Number(p.width))||!Number.isFinite(Number(p.height))||!Number.isFinite(Number(p.dpr))||Number(p.width)<320||Number(p.width)>1600||Number(p.height)<480||Number(p.height)>2400||Number(p.dpr)<1||Number(p.dpr)>4||typeof p.model!=='string'||!p.model))
+    throw new Error('Invalid mobile device dimensions or model.');
+  if((platform==='android'||platform==='ios')&&type==='desktop')throw new Error('Mobile operating systems require a phone or tablet profile.');
+  if(type==='mobile'&&platform!=='android'&&platform!=='ios')throw new Error('Unsupported smartphone platform.');
+  if(type==='tablet'&&platform!=='android'&&platform!=='ios')throw new Error('Unsupported tablet platform.');
   let attached=false;
   if(!sessions.has(tabId)&&!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){
     try{await chrome.debugger.attach({tabId},'1.3');mobileDeviceDebuggerTabs.add(tabId);attached=true;}
     catch(attachError){try{await cdp(tabId,'Emulation.canEmulate',{});}catch(_){throw attachError;}}
   }
-  const osToken=platform==='windows'?'Windows NT 10.0; Win64; x64':
-    platform==='mac'?'Macintosh; Intel Mac OS X 10_15_7':'X11; Linux x86_64';
   const engineVersion=String(p.engineVersion||version);
-  let ua='';
-  if(browser==='firefox'){
-    const rv=version.includes('.')?version:version+'.0';
-    ua='Mozilla/5.0 ('+(platform==='windows'?'Windows NT 10.0; Win64; x64':platform==='mac'?'Macintosh; Intel Mac OS X 10.15':'X11; Linux x86_64')+
-      '; rv:'+rv+') Gecko/20100101 Firefox/'+rv;
-  }else if(browser==='safari'){
-    const safariVersion=version;
-    ua='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+safariVersion+' Safari/605.1.15';
+  const isMobile=type!=='desktop';
+  let ua='',navigatorPlatform='',metadata=null;
+  if(platform==='android'){
+    const mobileToken=type==='mobile'?' Mobile':'';
+    ua='Mozilla/5.0 (Linux; Android '+String(p.osVersion||'16')+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+engineVersion+'.0.0.0'+mobileToken+' Safari/537.36';
+    navigatorPlatform='Linux armv8l';
+    if(browser==='chrome'||browser==='edge'||browser==='opera'||browser==='brave'||browser==='vivaldi'){
+      const brand=browser==='edge'?'Microsoft Edge':'Google Chrome';
+      metadata={
+        brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:engineVersion},{brand,version:engineVersion}],
+        fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:engineVersion+'.0.0.0'},{brand,version:engineVersion+'.0.0.0'}],
+        platform:'Android',platformVersion:String(p.osVersion||'16')+'.0.0',architecture:'arm',model:p.model,mobile:type==='mobile',bitness:'64',wow64:false
+      };
+    }
+  }else if(platform==='ios'){
+    const iosVersion=String(p.osVersion||'26.0').replace(/\\./g,'_');
+    const deviceToken=type==='tablet'?'iPad':'iPhone';
+    ua='Mozilla/5.0 ('+deviceToken+'; CPU OS '+iosVersion+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+version+' Mobile/15E148 Safari/604.1';
+    navigatorPlatform='iPhone';
   }else{
-    const chromeToken='Chrome/'+engineVersion+'.0.0.0';
-    ua='Mozilla/5.0 ('+osToken+') AppleWebKit/537.36 (KHTML, like Gecko) '+chromeToken+' Safari/537.36';
-    if(browser==='edge')ua+=' Edg/'+version+'.0.0.0';
-    if(browser==='opera')ua+=' OPR/'+version+'.0.0.0';
-    if(browser==='vivaldi')ua+=' Vivaldi/'+version;
+    const osToken=platform==='windows'?'Windows NT 10.0; Win64; x64':platform==='mac'?'Macintosh; Intel Mac OS X 10_15_7':'X11; Linux x86_64';
+    if(browser==='firefox'){
+      const rv=version.includes('.')?version:version+'.0';
+      ua='Mozilla/5.0 ('+(platform==='windows'?'Windows NT 10.0; Win64; x64':platform==='mac'?'Macintosh; Intel Mac OS X 10.15':'X11; Linux x86_64')+'; rv:'+rv+') Gecko/20100101 Firefox/'+rv;
+    }else if(browser==='safari'){
+      ua='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+version+' Safari/605.1.15';
+    }else{
+      ua='Mozilla/5.0 ('+osToken+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+engineVersion+'.0.0.0 Safari/537.36';
+      if(browser==='edge')ua+=' Edg/'+version+'.0.0.0';
+      if(browser==='opera')ua+=' OPR/'+version+'.0.0.0';
+      if(browser==='vivaldi')ua+=' Vivaldi/'+version;
+    }
+    navigatorPlatform=platform==='windows'?'Win32':platform==='mac'?'MacIntel':'Linux x86_64';
+    if(['chrome','edge','opera','brave','vivaldi'].includes(browser)){
+      const brand=browser==='edge'?'Microsoft Edge':'Google Chrome';
+      metadata={
+        brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:engineVersion},{brand,version:engineVersion}],
+        fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:engineVersion+'.0.0.0'},{brand,version:engineVersion+'.0.0.0'}],
+        platform:platform==='windows'?'Windows':platform==='mac'?'macOS':'Linux',
+        platformVersion:platform==='windows'?'10.0.0':platform==='mac'?'15.0.0':'0.0.0',
+        architecture:'x86',model:'',mobile:false,bitness:'64',wow64:false
+      };
+    }
   }
-  const cdpParams={userAgent:ua,platform:platform==='windows'?'Win32':platform==='mac'?'MacIntel':'Linux x86_64',acceptLanguage:'en-US,en;q=0.9'};
-  if(['chrome','edge','opera','brave','vivaldi'].includes(browser)){
-    const brand=browser==='edge'?'Microsoft Edge':'Google Chrome';
-    cdpParams.userAgentMetadata={
-      brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:engineVersion},{brand,version:engineVersion}],
-      fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:engineVersion+'.0.0.0'},{brand,version:engineVersion+'.0.0.0'}],
-      platform:platform==='windows'?'Windows':platform==='mac'?'macOS':'Linux',
-      platformVersion:platform==='windows'?'10.0.0':platform==='mac'?'10.15.7':'0.0.0',
-      architecture:'x86',model:'',mobile:false,bitness:'64',wow64:false
-    };
-  }
+  const cdpParams={userAgent:ua,platform:navigatorPlatform,acceptLanguage:'en-US,en;q=0.9'};
+  if(metadata)cdpParams.userAgentMetadata=metadata;
   try{
     await cdp(tabId,'Emulation.setUserAgentOverride',cdpParams);
-    // Clear any old phone/tablet viewport override. Keep the real desktop window size.
-    await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
-    await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false});
+    if(isMobile){
+      const width=Math.round(Number(p.width)),height=Math.round(Number(p.height)),dpr=Number(p.dpr);
+      await cdp(tabId,'Emulation.setDeviceMetricsOverride',{
+        width,height,deviceScaleFactor:dpr,mobile:true,screenWidth:width,screenHeight:height,
+        positionX:0,positionY:0,screenOrientation:{type:'portraitPrimary',angle:0}
+      });
+      await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+    }else{
+      // Desktop profiles keep the real browser window size and do not emulate touch.
+      await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
+      await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false});
+    }
     mobileDeviceProfileTabs.add(tabId);mobileProfileConfiguredTabs.add(tabId);
-    return {applied:true};
+    return {applied:true,deviceType:type};
   }catch(error){
     if(attached){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){ }}
-    throw new Error('Could not apply desktop browser profile: '+(error.message||String(error)));
+    throw new Error('Could not apply device profile: '+(error.message||String(error)));
   }
 }
 async function resetMobileDeviceForTab(tabId){
@@ -1759,16 +1792,16 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
     }
     switch(message?.type){
       case 'SET_DESKTOP_BROWSER_PROFILE':{
-        if(!isExtensionUiSender(sender))throw new Error('Apply a desktop browser profile from the AutoMate popup.');
+        if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
         const p=message.profile;
-        if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.browser!=='string'||typeof p.version!=='string'||typeof p.platform!=='string')throw new Error('Invalid desktop browser profile.');
+        if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.browser!=='string'||typeof p.version!=='string'||typeof p.platform!=='string'||typeof p.type!=='string')throw new Error('Invalid device or browser profile.');
         await chrome.storage.local.remove('globalMobileDeviceProfile');
         await chrome.storage.local.set({[GLOBAL_MOBILE_PROFILE_KEY]:p});
         const result=await applyGlobalMobileProfileToOpenTabs(p);
         return {ok:true,profileName:p.name,...result};
       }
       case 'RESET_DESKTOP_BROWSER_PROFILE':{
-        if(!isExtensionUiSender(sender))throw new Error('Reset a desktop browser profile from the AutoMate popup.');
+        if(!isExtensionUiSender(sender))throw new Error('Reset a device profile from the AutoMate popup.');
         await chrome.storage.local.remove([GLOBAL_MOBILE_PROFILE_KEY,'globalMobileDeviceProfile']);
         const result=await resetGlobalMobileProfileOnOpenTabs();
         return {ok:true,...result};
