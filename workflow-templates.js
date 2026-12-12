@@ -1,4 +1,4 @@
-/* Built-in templates produce ordinary, editable AutoTabClicker configurations. */
+/* Built-in templates produce ordinary, editable automate configurations. */
 (() => {
  'use strict';
  const categories=['Getting Started','Clicking','Keyboard Automation','Smart Elements','Website Testing','Multi-Tab','Scrolling','Advanced Workflows'];
