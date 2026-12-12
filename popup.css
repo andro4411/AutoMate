@@ -546,12 +546,4 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 /* Script library import/export controls */
 #scriptImportFile { display:none !important; }
 
-.window-cycle-card { margin-bottom: 14px; }
-.window-cycle-field { display: grid; gap: 6px; margin: 12px 0; }
-.window-cycle-field > label { color: var(--muted); font-size: 10px; font-weight: 600; }
-.window-cycle-input { display: grid; grid-template-columns: minmax(0,1fr) 112px; gap: 7px; }
-.window-cycle-input input, .window-cycle-input select { width: 100%; min-width: 0; min-height: 34px; border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; color: var(--text); background: var(--surface-2,var(--surface)); font: inherit; font-size: 11px; }
-.window-cycle-note { margin: 10px 0; padding-top: 9px; }
-.window-cycle-actions { display: flex; gap: 8px; align-items: center; margin: 12px 0 7px; }
-.window-cycle-actions button { min-height: 32px; }
-#windowCycleFeedback { min-height: 14px; line-height: 1.4; }
+.window-cycle-input input, #windowCycleFeedback { min-height: 14px; line-height: 1.4; }
