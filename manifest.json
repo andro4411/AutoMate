@@ -2,9 +2,9 @@
 "update_url": "https://clients2.google.com/service/update2/crx",
 
   "manifest_version": 3,
-  "name": "AutoTabClicker \u2013 Auto Clicker & Key Presser",
-  "short_name": "AutoTabClick",
-  "description": "Auto clicker, key presser, recorder, page refresher and verified workflows. Automate independent tabs in Chrome and Edge.",
+  "name": "AutoMateer \u2013 Auto Clicker & Key Presser",
+  "short_name": "AutoMate",
+  "description": "Browser automation: auto clicks, key presses, recording, refreshing and verified workflows in Chrome and Edge.",
   "version": "2.16.1",
   "minimum_chrome_version": "118",
   "permissions": [
@@ -14,7 +14,7 @@
     "storage"
   ],
   "action": {
-    "default_title": "AutoTabClicker \u2013 Auto Clicker & Key Presser",
+    "default_title": "AutoMateer \u2013 Auto Clicker & Key Presser",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
