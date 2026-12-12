@@ -1807,60 +1807,6 @@ async function handleHubMessage(message){
 
 
 
-const WINDOW_CYCLE_KEY='autoMateWindowCycle';
-const WINDOW_CYCLE_OPEN_ALARM='automate-window-cycle-open';
-const WINDOW_CYCLE_MINIMIZE_ALARM='automate-window-cycle-minimize';
-async function readWindowCycle(){
-  return (await chrome.storage.local.get(WINDOW_CYCLE_KEY))[WINDOW_CYCLE_KEY]||{enabled:false};
-}
-async function clearWindowCycleAlarms(){
-  await Promise.all([chrome.alarms.clear(WINDOW_CYCLE_OPEN_ALARM),chrome.alarms.clear(WINDOW_CYCLE_MINIMIZE_ALARM)]);
-}
-function createWindowCycleAlarm(name,delayMs){
-  chrome.alarms.create(name,{delayInMinutes:Math.max(1/60,delayMs/60000)});
-}
-async function stopWindowCycle(){
-  await clearWindowCycleAlarms();
-  await chrome.storage.local.set({[WINDOW_CYCLE_KEY]:{enabled:false}});
-  return {ok:true,cycle:{enabled:false}};
-}
-async function startWindowCycle(message){
-  const windowId=Number(message.windowId);
-  if(!Number.isSafeInteger(windowId)||windowId<0)throw new Error('The target Chrome window could not be identified.');
-  const intervalMs=safeInt(message.intervalMs,0,1000,2592000000);
-  const activeMs=safeInt(message.activeMs,0,1000,2592000000);
-  if(windowId<1)throw new Error('The target Chrome window could not be identified.');
-  if(intervalMs<=activeMs)throw new Error('The opening interval must be longer than the active duration.');
-  await chrome.windows.get(windowId);
-  await clearWindowCycleAlarms();
-  const cycle={enabled:true,windowId,intervalMs,activeMs,updatedAt:Date.now()};
-  await chrome.storage.local.set({[WINDOW_CYCLE_KEY]:cycle});
-  createWindowCycleAlarm(WINDOW_CYCLE_OPEN_ALARM,intervalMs);
-  return {ok:true,cycle};
-}
-chrome.alarms.onAlarm.addListener(async alarm=>{
-  if(alarm.name!==WINDOW_CYCLE_OPEN_ALARM&&alarm.name!==WINDOW_CYCLE_MINIMIZE_ALARM)return;
-  const cycle=await readWindowCycle();
-  if(!cycle.enabled||!Number.isInteger(cycle.windowId))return;
-  try{
-    const win=await chrome.windows.get(cycle.windowId);
-    if(alarm.name===WINDOW_CYCLE_OPEN_ALARM){
-      if(win.state==='minimized')await chrome.windows.update(cycle.windowId,{state:'normal',focused:true});
-      else await chrome.windows.update(cycle.windowId,{focused:true});
-      createWindowCycleAlarm(WINDOW_CYCLE_MINIMIZE_ALARM,cycle.activeMs);
-      createWindowCycleAlarm(WINDOW_CYCLE_OPEN_ALARM,cycle.intervalMs);
-    }else{
-      await chrome.windows.update(cycle.windowId,{state:'minimized'});
-    }
-  }catch(_){
-    await stopWindowCycle();
-  }
-});
-chrome.windows.onRemoved.addListener(async windowId=>{
-  const cycle=await readWindowCycle();
-  if(cycle.enabled&&cycle.windowId===windowId)await stopWindowCycle();
-});
-
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   (async()=>{
     // Finish old owned capture cleanup before a new command enters recorder
@@ -1873,18 +1819,6 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       return handleHubMessage(message);
     }
     switch(message?.type){
-      case 'WINDOW_CYCLE_GET':{
-        if(!isExtensionUiSender(sender))throw new Error('Read window-cycle settings from AutoMate.');
-        return {ok:true,cycle:await readWindowCycle()};
-      }
-      case 'WINDOW_CYCLE_START':{
-        if(!isExtensionUiSender(sender))throw new Error('Start the window cycle from AutoMate.');
-        return startWindowCycle(message);
-      }
-      case 'WINDOW_CYCLE_STOP':{
-        if(!isExtensionUiSender(sender))throw new Error('Stop the window cycle from AutoMate.');
-        return stopWindowCycle();
-      }
       case 'SET_DESKTOP_BROWSER_PROFILE':{
         if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
         const p=message.profile;
@@ -2110,16 +2044,12 @@ chrome.commands.onCommand.addListener(async command=>{
 pointStartupCleanup=cleanupStalePointCaptures().catch(()=>{});
 
 chrome.runtime.onStartup.addListener(async()=>{
-  const cycle=await readWindowCycle();
-  if(cycle.enabled){
-    try{await chrome.windows.get(cycle.windowId);createWindowCycleAlarm(WINDOW_CYCLE_OPEN_ALARM,cycle.intervalMs);}
-    catch(_){await stopWindowCycle();}
-  }
-
   const saved=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
   if(saved?.id)await applyGlobalMobileProfileToOpenTabs(saved);
 });
 chrome.runtime.onInstalled.addListener(async()=>{
+  // Remove settings left by the retired Chrome window-cycle feature.
+  await chrome.storage.local.remove('autoMateWindowCycle').catch(()=>{});
   const saved=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
   if(saved?.id)await applyGlobalMobileProfileToOpenTabs(saved);
 });
