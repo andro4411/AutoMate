@@ -146,10 +146,10 @@
  function validateImport(raw){
   const v=typeof raw==='string'?(raw.length<=262144?JSON.parse(raw):(()=>{throw new Error('The imported document exceeds256 KB.');})()):raw;
   inspect(v);rejectUnknown(obj(v),['schemaVersion','kind','template'],'import',true);
-  if(v?.schemaVersion!==VERSION||v.kind!=='autotabclicker-template')throw new Error('Unsupported template document.');
+  if(v?.schemaVersion!==VERSION||v.kind!=='automate-template')throw new Error('Unsupported template document.');
   const template=normalizeTemplate(v.template,{strict:true});template.id=uid('tpl');return template;
  }
- function exportTemplate(raw){const t=normalizeTemplate(raw);return {schemaVersion:VERSION,kind:'autotabclicker-template',template:t};}
+ function exportTemplate(raw){const t=normalizeTemplate(raw);return {schemaVersion:VERSION,kind:'automate-template',template:t};}
  function normalizeSettings(raw){const v=obj(raw);return {screenshotsEnabled:v.screenshotsEnabled===true,maxRuns:int(v.maxRuns,30,1,100),maxAgeDays:int(v.maxAgeDays,7,1,90),maxBytes:int(v.maxBytes,52428800,1048576,209715200)};}
  function safeDiagnostic(value){
   const banned=/^(?:text|value|expected|password|token|secret|authorization|cookie|html|innerHTML|outerHTML|config|baselines?|blob|dataUrl|data|screenshotData|input|formValues)$/i;
