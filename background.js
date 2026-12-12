@@ -1220,6 +1220,18 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
     });
   }catch(_){}
 }
+async function removeClickTargetMarker(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target:{tabId},world:'MAIN',
+      func:()=>{
+        window.__autoMateTargetMarkerV1?.cleanup?.();
+        document.querySelectorAll('[data-automate-target-marker]').forEach(marker=>marker.remove());
+        delete window.__autoMateTargetMarkerV1;
+      }
+    });
+  } catch (_) {}
+}
 async function cleanupCursorTracker(tabId) {
   try {
     await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',
@@ -1264,7 +1276,7 @@ async function stopAutomation(tabId,error='',reason='stopped') {
     await up(s);
     for(const burst of Object.values(s.priority||{}))await up(burst.input);
     if(s.trackerInjected)await cleanupCursorTracker(tabId);
-    await updateClickTargetMarker(tabId,s.config?.click,'stopped',false);
+    await removeClickTargetMarker(tabId);
     if(!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){try{await chrome.debugger.detach({tabId});}catch(_){}}
   })();
   pendingStops.set(tabId,closing);
@@ -1559,6 +1571,7 @@ async function beginPicker(tabId,sequenceStepId=null,target='element') {
   await pointStartupCleanup;
   if((await actionRecorder.status(tabId)).active)throw new Error('Stop action recording before picking a position.');
   if(sessions.has(tabId)||startingTabs.has(tabId))throw new Error('Stop the automation before choosing a new target in this tab.');
+  await removeClickTargetMarker(tabId);
   if(pendingPicker)await cancelPendingPicker(pendingPicker);
   if(pointCaptureLeases.has(tabId))throw new Error('Stop position recording before picking a new position.');
   const tab=await chrome.tabs.get(tabId);
