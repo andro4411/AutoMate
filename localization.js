@@ -50,7 +50,7 @@
   };
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
   let language = 'en';
-  const originalText = new WeakMap(), originalAttrs = new WeakMap();
+  const originalText = new WeakMap(), lastText = new WeakMap(), originalAttrs = new WeakMap(), lastAttrs = new WeakMap();
   const translate = value => {
     if(language !== 'ru') return reverse[value] || value;
     return translations[value] || value;
@@ -59,7 +59,7 @@
     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
     let node;
     while((node=walker.nextNode())) {
-      if(!originalText.has(node)) originalText.set(node,node.nodeValue);
+      if(!originalText.has(node) || (lastText.has(node) && node.nodeValue !== lastText.get(node))) originalText.set(node,node.nodeValue);
       const source=originalText.get(node).trim();
       if(!source) continue;
       const leading=originalText.get(node).match(/^\s*/)?.[0]||'';
@@ -67,13 +67,15 @@
       const value=translate(source);
       const next=leading+value+trailing;
       if(node.nodeValue!==next) node.nodeValue=next;
+      lastText.set(node,next);
     }
     const elements=root.nodeType===1?[root,...root.querySelectorAll('*')]:[...root.querySelectorAll('*')];
     for(const el of elements) for(const attr of ['title','aria-label','placeholder','alt']) {
       if(!el.hasAttribute?.(attr)) continue;
       let saved=originalAttrs.get(el); if(!saved){saved={};originalAttrs.set(el,saved);}
-      if(saved[attr]===undefined) saved[attr]=el.getAttribute(attr);
-      const value=translate(saved[attr]); if(el.getAttribute(attr)!==value) el.setAttribute(attr,value);
+      let applied=lastAttrs.get(el); if(!applied){applied={};lastAttrs.set(el,applied);}
+      if(saved[attr]===undefined || (applied[attr]!==undefined && el.getAttribute(attr)!==applied[attr])) saved[attr]=el.getAttribute(attr);
+      const value=translate(saved[attr]); if(el.getAttribute(attr)!==value) el.setAttribute(attr,value); applied[attr]=value;
     }
     document.documentElement.lang=language==='ru'?'ru':'en';
     const current=document.getElementById('languageCurrent'); if(current) current.textContent=language==='ru'?'Русский':'English';
@@ -98,7 +100,7 @@
     localize(document);
     const button=document.getElementById('languageToggle');
     if(button) button.addEventListener('click',showPicker);
-    const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList')for(const node of record.addedNodes)if(node.nodeType===1||node.nodeType===3)localize(node);else if(record.type==='characterData')localize(record.target.parentElement||document);}});
+    const observer=new MutationObserver(records=>{for(const record of records){if(record.type==='childList'){for(const node of record.addedNodes){if(node.nodeType===1||node.nodeType===3)localize(node);}}else if(record.type==='characterData'){localize(record.target.parentElement||document);}}});
     observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
