@@ -861,6 +861,25 @@
   delete translations['Keep active for'];
   delete translations['Start cycle'];
   delete translations['Update cycle'];
+  Object.assign(translations, {
+  "URL glob pattern": "Шаблон URL (glob)",
+  "This removes the local image and its diagnostic record.": "Это удалит локальное изображение и связанную с ним диагностическую запись.",
+  "· Click to record · Esc to cancel": "· Нажмите для записи · Esc — отмена",
+  "· Esc to cancel": "· Esc — отмена",
+  "h": "ч",
+  "m": "мин",
+  "s": "с",
+  "ms": "мс",
+  "Invalid device or browser profile.": "Недопустимый профиль устройства или браузера.",
+  "Invalid mobile device dimensions or model.": "Недопустимые размеры или модель мобильного устройства.",
+  "Mobile operating systems require a phone or tablet profile.": "Для мобильной операционной системы требуется профиль телефона или планшета.",
+  "Unsupported smartphone platform.": "Платформа смартфона не поддерживается.",
+  "Unsupported tablet platform.": "Платформа планшета не поддерживается.",
+  "Invalid country profile.": "Недопустимые настройки страны.",
+  "Invalid language profile.": "Недопустимые настройки языка.",
+  "Could not apply device profile:": "Не удалось применить профиль устройства:"
+});
+  Object.assign(translations, {"Apply to this tab":"Применить к этой вкладке"});
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
   let language = 'en';
   const originalText = new WeakMap(), lastText = new WeakMap(), originalAttrs = new WeakMap(), lastAttrs = new WeakMap();
