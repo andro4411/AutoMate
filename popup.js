@@ -16,7 +16,7 @@ const modeBtns=[...document.querySelectorAll('[data-mode]')];
 const THEME_KEY='uiTheme';
 const COLLAPSE_KEY='popupCollapsed';
 const SHORTCUTS_KEY='customShortcuts';
-const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:true,key:'S',code:'KeyS'},stop:{ctrl:false,alt:true,shift:true,key:'X',code:'KeyX'}};
+const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:false,key:'A',code:'KeyA'},stop:{ctrl:false,alt:true,shift:true,key:'X',code:'KeyX'}};
 let popupCollapsed=false;
 function setCaptureGuard(active){
   if(!active){const port=capturePort;capturePort=null;try{port?.disconnect();}catch(_){}return;}
@@ -534,6 +534,9 @@ function validEntries(value,field){
 function validShortcuts(value){
   const defaults=cloneShortcuts(DEFAULT_SHORTCUTS);
   if(!value||typeof value!=='object')return defaults;
+  const legacyDefault=value.toggle?.key==='S'&&value.toggle?.alt===true&&value.toggle?.shift===true&&!value.toggle?.ctrl&&
+    value.stop?.key==='X'&&value.stop?.alt===true&&value.stop?.shift===true&&!value.stop?.ctrl;
+  if(legacyDefault)return defaults;
   for(const name of ['toggle','stop']){
     const s=value[name];
     if(s&&typeof s.key==='string'&&s.key.length>0&&s.key.length<=24&&typeof s.code==='string'&&
