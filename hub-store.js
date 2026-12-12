@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const PREFIX='automationHub:';
-  const DB_NAME='autotabclicker-hub-v1';
+  const DB_NAME='automate-hub-v1';
   const DEFAULTS={screenshotsEnabled:false,maxRuns:30,maxAgeDays:7,maxBytes:50*1024*1024};
   const limits={maxRuns:[1,100],maxAgeDays:[1,90],maxBytes:[1024*1024,200*1024*1024]};
   const copy=value=>typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
