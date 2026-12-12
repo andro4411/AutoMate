@@ -148,7 +148,8 @@
     highlight.remove();badge.remove();pointMarker?.remove();shield?.remove();
     document.removeEventListener('mousemove',move,true);
     document.removeEventListener('pointermove',move,true);
-    document.removeEventListener(pointMode?'pointerup':'click',choose,true);
+    document.removeEventListener('click',choose,true);
+    document.removeEventListener('auxclick',choose,true);
     for(const type of blockedEvents)window.removeEventListener(type,blockPointer,true);
     document.removeEventListener('keydown',cancelKey,true);
     document.removeEventListener('scroll',updateHighlight,true);
@@ -222,13 +223,14 @@
   function cancelKey(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelPicker();}}
   function cancelPicker(){cleanup();send({cancel:true});}
   function pageHide(){cleanup();send({cancel:true});}
-  const blockedEvents=pointMode?['pointerdown','mousedown','mouseup','contextmenu']:[];
+  const blockedEvents=pointMode?['pointerdown','pointerup','mousedown','mouseup','contextmenu']:[];
   function blockPointer(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
   const expiry=setTimeout(cancelPicker,300000);
   window.__tabPilotCancelPicker=cancelPicker;
   document.addEventListener('mousemove',move,true);
   document.addEventListener('pointermove',move,true);
-  document.addEventListener(pointMode?'pointerup':'click',choose,true);
+  document.addEventListener('click',choose,true);
+  if(pointMode)document.addEventListener('auxclick',choose,true);
   for(const type of blockedEvents)window.addEventListener(type,blockPointer,true);
   document.addEventListener('keydown',cancelKey,true);
   document.addEventListener('scroll',updateHighlight,true);
