@@ -453,7 +453,7 @@ function changeSeqField(step,field,value){
     case 'click.smart.by':step.click.smart.by=value==='selector'?'selector':'text';break;
     case 'click.smart.text':step.click.smart.text=String(value).slice(0,200);break;
     case 'click.smart.match':step.click.smart.match=value==='contains'?'contains':'exact';break;
-    case 'click.smart.timeoutMs':step.click.smart.timeoutMs=num(value,100,600000,10000);break;
+    case 'click.smart.timeoutMs':step.click.smart.timeoutMs=num(value,10,600000,10000);break;
     case 'text':step.text=String(value).slice(0,10000);break;
     case 'replace':step.replace=!!value;break;
     case 'scroll.x':step.scroll.x=num(value,0,10000000,0);break;
