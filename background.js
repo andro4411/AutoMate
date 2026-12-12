@@ -172,7 +172,7 @@ function normalize(raw) {
       intervalMs:safeInt(refresh.intervalMs,30000,10,86400000),
       random:refresh.random===true,
       minMs:Math.min(safeInt(refresh.minMs,10000,10,86400000),safeInt(refresh.maxMs,30000,10,86400000)),
-      maxMs:Math.max(safeInt(refresh.minMs,10000,1000,86400000),safeInt(refresh.maxMs,30000,1000,86400000)),
+      maxMs:Math.max(safeInt(refresh.minMs,10000,10,86400000),safeInt(refresh.maxMs,30000,10,86400000)),
       repeat:refresh.repeat==='fixed'?'fixed':'until',
       count:safeInt(refresh.count,10,1,1000000)
     },
