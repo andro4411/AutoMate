@@ -29,12 +29,6 @@
         "default": "Alt+A"
       },
       "description": "Start or stop the selected tab automation"
-    },
-    "stop-automation": {
-      "suggested_key": {
-        "default": "Alt+Shift+X"
-      },
-      "description": "Stop the current tab automation"
     }
   },
   "icons": {
