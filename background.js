@@ -78,9 +78,9 @@ function normalizeSequenceStep(raw,index) {
     code:typeof v.code==='string' ? v.code.slice(0,30):'KeyC',
     modifiers:{ctrl:!!mod.ctrl,alt:!!mod.alt,shift:!!mod.shift},
     count:safeInt(v.count,1,1,1000),
-    spacingMs:safeInt(v.spacingMs,300,100,600000),
+    spacingMs:safeInt(v.spacingMs,300,10,600000),
     afterMs:safeInt(v.afterMs,300,0,600000),
-    waitMs:safeInt(v.waitMs,1000,100,3600000),
+    waitMs:safeInt(v.waitMs,1000,10,3600000),
     text:typeof v.text==='string'?v.text.slice(0,10000):'',
     replace:v.replace!==false,
     scroll:{x:safeInt(scroll.x,0,0,10000000),y:safeInt(scroll.y,0,0,10000000),selector:typeof scroll.selector==='string'?scroll.selector.slice(0,1000):''},
@@ -166,7 +166,7 @@ function normalize(raw) {
       steps:normalizeSequenceSteps(seq.steps),
       repeat:['once','fixed','until'].includes(seq.repeat)?seq.repeat:'once',
       cycles:safeInt(seq.cycles,3,1,100000),
-      gapMs:safeInt(seq.gapMs,1000,100,3600000)
+      gapMs:safeInt(seq.gapMs,1000,10,3600000)
     },
     refresh:{
       intervalMs:safeInt(refresh.intervalMs,30000,1000,86400000),
@@ -187,10 +187,10 @@ function normalize(raw) {
       direction:['up','down','left','right'].includes(scroll.direction)?scroll.direction:'down',
       steps:safeInt(scroll.steps,3,1,30),
       target:scroll.target==='cursor'?'cursor':'center',
-      intervalMs:safeInt(scroll.intervalMs,1000,100,3600000),
+      intervalMs:safeInt(scroll.intervalMs,1000,10,3600000),
       random:!!scroll.random,
-      minMs:safeInt(scroll.minMs,700,100,3600000),
-      maxMs:safeInt(scroll.maxMs,1400,100,3600000),
+      minMs:safeInt(scroll.minMs,700,10,3600000),
+      maxMs:safeInt(scroll.maxMs,1400,10,3600000),
       delayMs:safeInt(scroll.delayMs,0,0,3600000),
       stop:scroll.stop==='fixed'?'fixed':'never',
       cycles:safeInt(scroll.cycles,100,1,1000000),
@@ -1064,7 +1064,7 @@ async function startAutomation(tabId,raw) {
       for(const [label,extra] of [['Second',c.secondary],['Third',c.tertiary]]) {
         if(!extra.enabled)continue;
         keyInfo({...extra,modifiers:{ctrl:false,alt:false,shift:false}});
-        if(intervalMs(extra)<100)throw new Error(label+' key interval must be at least 100 milliseconds.');
+        if(intervalMs(extra)<10)throw new Error(label+' key interval must be at least 10 milliseconds.');
       }
     }
     if(c.mode==='click' && c.click.target==='element' && !c.click.selector.trim()) throw new Error('Pick an element or enter a CSS selector.');
@@ -1074,7 +1074,7 @@ async function startAutomation(tabId,raw) {
       throw new Error('This recorded position belongs to a different tab. Record it again in this tab.');
     if(c.mode==='key' && c.action==='hold' && c.repeat==='fixed') c.repeat='until';
     const ms=intervalMs(c);
-    if((c.mode==='click' || (c.mode==='key' && c.action!=='hold')) && ms<100) throw new Error('Minimum repeat interval is 100 milliseconds.');
+    if((c.mode==='click' || (c.mode==='key' && c.action!=='hold')) && ms<10) throw new Error('Minimum repeat interval is 10 milliseconds.');
     if((c.mode==='click' && c.click.target==='cursor') || (c.mode==='scroll' && c.scroll.target==='cursor')) {
       try {
         trackerInjected=true;
