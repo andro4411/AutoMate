@@ -26,24 +26,35 @@
     position:'fixed',zIndex:'2147483646',pointerEvents:'none',border:'2px solid #2563eb',
     background:'rgba(37,99,235,.10)',borderRadius:'4px',boxSizing:'border-box',display:'none'
   });
-  const pointCenter=pointMode?document.createElement('div'):null;
-  if(pointCenter)Object.assign(pointCenter.style,{
-    position:'absolute',left:'50%',top:'50%',width:'7px',height:'7px',
-    transform:'translate(-50%,-50%)',borderRadius:'50%',background:'#ff1744',
-    border:'1px solid #fff',boxShadow:'0 0 4px #000'
-  });
-  if(pointCenter)highlight.append(pointCenter);
+  const pointMarker=pointMode?document.createElement('div'):null;
+  if(pointMarker){
+    pointMarker.setAttribute('aria-hidden','true');
+    Object.assign(pointMarker.style,{
+      position:'fixed',left:'0',top:'0',width:'46px',height:'46px',
+      transform:'translate(-50%,-50%)',borderRadius:'50%',
+      border:'5px solid #ffea00',background:'rgba(255,23,68,.24)',
+      boxShadow:'0 0 0 3px #111, 0 0 0 6px #fff, 0 3px 18px #000',
+      pointerEvents:'none',zIndex:'2147483647',display:'none',boxSizing:'border-box'
+    });
+    const center=document.createElement('span');
+    Object.assign(center.style,{
+      position:'absolute',left:'50%',top:'50%',width:'10px',height:'10px',
+      transform:'translate(-50%,-50%)',borderRadius:'50%',
+      background:'#ff1744',border:'2px solid #fff',
+      boxShadow:'0 0 0 2px #111'
+    });
+    pointMarker.append(center);
+  }
   if(shield)document.documentElement.append(shield);
   document.documentElement.append(highlight,badge);
+  if(pointMarker)document.documentElement.append(pointMarker);
   function updateHighlight(){
     if(pointMode){
-      if(lastPoint)Object.assign(highlight.style,{
-        left:(lastPoint.x-16)+'px',top:(lastPoint.y-16)+'px',width:'32px',height:'32px',
-        border:'3px solid #ff1744',borderRadius:'50%',
-        background:'rgba(255,255,255,.22)',
-        boxShadow:'0 0 0 3px #fff, 0 0 0 5px rgba(0,0,0,.75), 0 2px 12px #0009',
-        display:'block'
-      });
+      if(lastPoint){
+        pointMarker.style.left=lastPoint.x+'px';
+        pointMarker.style.top=lastPoint.y+'px';
+        pointMarker.style.display='block';
+      }
       return;
     }
     if(!hovered?.isConnected){highlight.style.display='none';return;}
@@ -52,8 +63,9 @@
   }
   function cleanup(){
     if(finished)return;finished=true;
-    highlight.remove();badge.remove();shield?.remove();
+    highlight.remove();badge.remove();pointMarker?.remove();shield?.remove();
     document.removeEventListener('mousemove',move,true);
+    document.removeEventListener('pointermove',move,true);
     document.removeEventListener('click',choose,true);
     document.removeEventListener('auxclick',choose,true);
     for(const type of blockedEvents)window.removeEventListener(type,blockPointer,true);
@@ -131,6 +143,7 @@
   const expiry=setTimeout(cancelPicker,300000);
   window.__tabPilotCancelPicker=cancelPicker;
   document.addEventListener('mousemove',move,true);
+  document.addEventListener('pointermove',move,true);
   document.addEventListener('click',choose,true);
   if(pointMode)document.addEventListener('auxclick',choose,true);
   for(const type of blockedEvents)window.addEventListener(type,blockPointer,true);
