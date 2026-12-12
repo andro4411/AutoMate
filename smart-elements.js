@@ -12,8 +12,8 @@
       by:value.by==='selector'?'selector':'text',
       text:typeof value.text==='string'?value.text.slice(0,200):'Continue',
       match:value.match==='contains'?'contains':'exact',
-      timeoutMs:integer(value.timeoutMs,10000,100,600000),
-      pollMs:integer(value.pollMs,200,100,1000)
+      timeoutMs:integer(value.timeoutMs,10000,10,600000),
+      pollMs:integer(value.pollMs,200,10,1000)
     };
   }
 
