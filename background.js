@@ -266,7 +266,7 @@ async function applyMobileDeviceToTab(tabId,p){
   // The selected device is exposed in the actual User-Agent string. Keep a
   // wide, non-mobile viewport separately so responsive pages use desktop layout.
   const ua=isApple
-    ? 'Mozilla/5.0 ('+(isIPad?'iPad':'iPhone')+'; CPU '+(isIPad?'OS':'iPhone OS')+' '+platformVersion.replace(/\\./g,'_')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+platformVersion+' Mobile/15E148 Safari/604.1'
+    ? 'Mozilla/5.0 ('+(isIPad?'iPad':'iPhone')+'; CPU '+(isIPad?'OS':'iPhone OS')+' '+platformVersion.replaceAll('.','_')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+platformVersion+' Mobile/15E148 Safari/604.1'
     : 'Mozilla/5.0 (Linux; Android '+platformVersion+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+chromeVersion+'.0.0.0 Mobile Safari/537.36';
   try{
     await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9',userAgentMetadata:{brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:chromeVersion},{brand:'Google Chrome',version:chromeVersion}],fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:chromeVersion+'.0.0.0'},{brand:'Google Chrome',version:chromeVersion+'.0.0.0'}],platform:isApple?(isIPad?'iPadOS':'iOS'):'Android',platformVersion,architecture:isApple?'':'arm',model:isApple?(isIPad?'iPad':'iPhone'):p.model,mobile:false,bitness:'64',wow64:false}});
