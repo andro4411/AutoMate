@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Learn mouse coordinate recording, clicks, keys, Auto Refresh and workflows. Edge trial instructions, local settings and troubleshooting.">
-  <title>AutoTabClicker Help — Mouse Coordinates & Automation</title>
+  <title>AutoMate Help — Mouse Coordinates & Automation</title>
   <link rel="icon" href="icons/icon32.png" type="image/png">
   <link rel="stylesheet" href="faq.css">
+<script src="localization.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Skip to help content</a>
@@ -15,7 +16,7 @@
     <div class="topbar-inner">
       <div class="identity">
         <img src="icons/icon32.png" alt="" width="34" height="34">
-        <div class="identity-copy"><span class="brand">AutoTabClicker</span><span class="identity-divider" aria-hidden="true">/</span><span class="section-label">Help Center</span></div>
+        <div class="identity-copy"><span class="brand">AutoMate</span><span class="identity-divider" aria-hidden="true">/</span><span class="section-label">Help Center</span></div>
       </div>
       <div class="top-actions"><span class="local-note">Included with your extension</span><button id="closeHelp" type="button" class="close-help" aria-label="Close help tab">Close help <span aria-hidden="true">×</span></button></div>
     </div>
@@ -43,14 +44,14 @@
       <div class="hero">
         <div class="eyebrow">DOCUMENTATION <span class="eyebrow-dot">·</span> CHROME & EDGE</div>
         <h1>How can we help?</h1>
-        <p>Everything you need to use AutoTabClicker, explained in one place. Choose a topic or read through the guide.</p>
+        <p>Everything you need to use AutoMate, explained in one place. Choose a topic or read through the guide.</p>
       </div>
-      <div class="content-intro"><span class="content-intro-icon">i</span><p>AutoTabClicker is designed for automating actions in selected browser tabs. It does not control your desktop mouse or keyboard outside the browser.</p></div>
+      <div class="content-intro"><span class="content-intro-icon">i</span><p>AutoMate is designed for automating actions in selected browser tabs. It does not control your desktop mouse or keyboard outside the browser.</p></div>
 
       <section id="getting-started" class="topic">
         <div class="topic-meta"><span class="topic-number">01</span><span class="topic-category">BASICS</span></div>
         <h2>Getting started</h2>
-        <div class="question"><h3>How do I start an automation?</h3><p>Open a normal website, click the AutoTabClicker icon, choose a mode, configure your settings, and press <strong>Start</strong>. Press <strong>Stop</strong> to end the run on that tab.</p></div>
+        <div class="question"><h3>How do I start an automation?</h3><p>Open a normal website, click the AutoMate icon, choose a mode, configure your settings, and press <strong>Start</strong>. Press <strong>Stop</strong> to end the run on that tab.</p></div>
         <div class="question"><h3>What does “Exact Tab Only” mean?</h3><p>Actions are sent to the specific tab where you started them. Changing tabs does not intentionally redirect those actions to your newly selected tab.</p></div>
         <div class="question"><h3>Are there subscriptions or locked features?</h3><p>No. Smart detection, Action Recorder, Clicker, Key Presser, Sequence Builder, Auto Scroll, Auto Refresh and Automation Hub are included without a subscription or account.</p></div>
       </section>
@@ -60,7 +61,7 @@
         <h2>Auto Clicker</h2>
         <div class="question"><h3>What is the difference between Follow Cursor, Fixed Point, and Element?</h3><p><strong>Follow Cursor</strong> uses the last mouse position detected inside the page. <strong>Fixed Point</strong> clicks at your chosen X/Y coordinates. Use <strong>Record position</strong> in Follow Cursor or Fixed Point to choose the point directly; a successful selection switches to Fixed Point. <strong>Element</strong> targets a selected webpage element.</p></div>
         <div class="question"><h3>Does Follow Cursor track the mouse on my desktop?</h3><p>No. It tracks pointer movement inside the selected webpage. If you switch away, clicks use that tab's last captured position.</p></div>
-        <div class="question"><h3>Why is an element target rejected?</h3><p>The target must be visible, enabled and reachable by a real click. A covered, clipped, disabled or missing element produces an error instead of silently clicking a different control. The picker supports open shadow roots; its <strong>&gt;&gt;&gt;</strong> selector separator crosses those roots inside AutoTabClicker.</p></div>
+        <div class="question"><h3>Why is an element target rejected?</h3><p>The target must be visible, enabled and reachable by a real click. A covered, clipped, disabled or missing element produces an error instead of silently clicking a different control. The picker supports open shadow roots; its <strong>&gt;&gt;&gt;</strong> selector separator crosses those roots inside AutoMate.</p></div>
       </section>
 
       <section id="record-points" class="topic">
@@ -136,7 +137,7 @@
         <h2>Auto Scroll</h2>
         <div class="question"><h3>What can Auto Scroll do?</h3><p>Auto Scroll supports scroll direction, interval, number of wheel steps, optional randomized timing, start delay, fixed stop count, and saved presets.</p></div>
         <div class="question"><h3>What is Smooth Random Scrolling?</h3><p>It scrolls smoothly with changing movement distances and pauses, then reverses at the top or bottom of the page. Choose <strong>Relaxed</strong>, <strong>Balanced</strong>, or <strong>Active</strong> to control the pace.</p></div>
-        <div class="question"><h3>Will scrolling keep me shown as online or active?</h3><p><strong>Not necessarily.</strong> AutoTabClicker scrolls a webpage; it does not guarantee that a website, work platform, or operating system will treat that as user activity.</p></div>
+        <div class="question"><h3>Will scrolling keep me shown as online or active?</h3><p><strong>Not necessarily.</strong> AutoMate scrolls a webpage; it does not guarantee that a website, work platform, or operating system will treat that as user activity.</p></div>
       </section>
 
       <section id="shortcuts" class="topic">
@@ -153,7 +154,7 @@
         <h2>Troubleshooting</h2>
         <div class="question"><h3>Why does a page or browser game ignore clicks or key presses?</h3><p>Some websites and games do not respond to synthetic input events, or require a particular input focus. First test on a regular webpage. You can also adjust your interval or target, but compatibility is not guaranteed.</p></div>
         <div class="question"><h3>Why did my task stop after navigation?</h3><p>Unexpected navigation can stop the affected automation. Auto Refresh retains the reloads it requests itself, while unrelated navigation interrupts it. Open the extension again on the target tab and restart deliberately when needed.</p></div>
-        <div class="question"><h3>Why does the browser show a debugging banner?</h3><p>AutoTabClicker uses the browser's <strong>debugger</strong> API for mouse, keyboard and wheel input, selected-tab Auto Refresh reloads, workflow checks and opted-in screenshot checkpoints. The browser may display a banner while it is attached, including before point selection and recording so captured coordinates use the prepared page layout. Opening another debugger or dismissing the connection can stop the run. The extension does not hide the banner.</p></div>
+        <div class="question"><h3>Why does the browser show a debugging banner?</h3><p>AutoMate uses the browser's <strong>debugger</strong> API for mouse, keyboard and wheel input, selected-tab Auto Refresh reloads, workflow checks and opted-in screenshot checkpoints. The browser may display a banner while it is attached, including before point selection and recording so captured coordinates use the prepared page layout. Opening another debugger or dismissing the connection can stop the run. The extension does not hide the banner.</p></div>
         <div class="question"><h3>Which pages cannot be automated?</h3><p>Browser settings pages, extension stores and other protected pages are restricted by Chrome or Edge. Open a regular HTTP or HTTPS website. Elements inside cross-origin frames, closed shadow roots or custom canvases may need a fixed-point target instead of an element selector.</p></div>
         <div class="question"><h3>Will tasks survive a browser restart or computer sleep?</h3><p>No persistent scheduling is provided. Closing a tab, restarting the browser or extension worker, losing the debugger connection or putting the device to sleep can interrupt a run, including Auto Refresh. Review the target page and start again when you return. Timing can vary with browser load and website behavior.</p></div>
       </section>
@@ -161,10 +162,10 @@
         <div class="topic-meta"><span class="topic-number">14</span><span class="topic-category">PRIVACY</span></div>
         <h2>Privacy & permissions</h2>
         <div class="question"><h3>Where are my settings stored?</h3><p>Defaults, sequence profiles, scroll presets, theme and custom popup shortcuts are saved in this browser's local extension storage. Profiles can include recorded input text, selectors, scroll positions and mouse X/Y with capture viewport dimensions. Per-tab configuration and recording drafts use session storage. They are not synced by this extension to an external account. Hard reset clears the extension's saved data; uninstalling removes its browser-managed storage.</p></div>
-        <div class="question"><h3>Does AutoTabClicker send analytics or page content to a server?</h3><p>The packaged extension contains no analytics, advertising, account system or remote script loader. Automation runs in the browser. Page titles, addresses, selected element details and pointer coordinates are accessed as needed for the selected task. Smart detection reads target text or selectors; Action Recorder captures the actions and ordinary text the user chooses to record. Opening a store listing sends a normal browser request to that store. Actions you automate on a website may cause that website to send or save data under its own policies.</p></div>
+        <div class="question"><h3>Does AutoMate send analytics or page content to a server?</h3><p>The packaged extension contains no analytics, advertising, account system or remote script loader. Automation runs in the browser. Page titles, addresses, selected element details and pointer coordinates are accessed as needed for the selected task. Smart detection reads target text or selectors; Action Recorder captures the actions and ordinary text the user chooses to record. Opening a store listing sends a normal browser request to that store. Actions you automate on a website may cause that website to send or save data under its own policies.</p></div>
         <div class="question"><h3>Why are permissions required?</h3><p><strong>activeTab</strong> grants temporary access to the page you choose, including its title and address, after you interact with the extension. <strong>scripting</strong> supports on-demand element picking, pointer tracking and action recording. <strong>debugger</strong> sends input events, reloads the chosen tab, resolves targets and performs approved workflow checks/capture. <strong>storage</strong> saves preferences and profiles. The broader <strong>tabs</strong> permission was removed in 2.13; version 2.16.1 adds no permissions. No browsing-history permission, always-on content script or blanket host permission is declared.</p></div>
       </section>
-      <footer class="page-footer"><span>AutoTabClicker · Help included in the extension</span><span>Different Tabs. Different Actions.</span></footer>
+      <footer class="page-footer"><span>AutoMate · Help included in the extension</span><span>Different Tabs. Different Actions.</span></footer>
     </main>
   </div>
   <script src="faq.js"></script>
