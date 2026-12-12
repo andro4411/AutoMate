@@ -901,7 +901,7 @@ function renderDevicePicker(){
   menu.replaceChildren();
   function addOption(option){
     const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=option.value;button.textContent=option.textContent;
-    button.addEventListener('click',()=>{native.value=option.value;window.updateDevicePicker?.();trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
+    button.addEventListener('click',()=>{native.value=option.value;window.updateDevicePicker?.();updateBrowserCompatibility();trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
     menu.append(button);
   }
   for(const child of [...native.children]){
@@ -917,6 +917,13 @@ function renderDevicePicker(){
   trigger.addEventListener('click',()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));menu.hidden=open;if(!open)menu.scrollTop=0;});
   document.addEventListener('click',e=>{if(!e.target.closest('#devicePicker')){trigger.setAttribute('aria-expanded','false');menu.hidden=true;}});
   window.updateDevicePicker();
+}
+function updateBrowserCompatibility(){
+  const browser=$('#browserProfile'),device=getDesktopProfile($('#desktopProfile')?.value);
+  const safari=[...browser.options].find(option=>option.value==='safari');
+  if(safari)safari.disabled=device?.platform!=='mac';
+  if(safari?.disabled&&browser.value==='safari')browser.value='chrome';
+  renderBrowserVersions();
 }
 function renderBrowserVersions(selectedVersion=null){
   const browser=$('#browserProfile'),version=$('#browserVersion');
@@ -937,7 +944,7 @@ async function refreshDeviceProfileUI(){
     const deviceId=saved?.id||'win11';
     select.value=getDesktopProfile(deviceId)?deviceId:'win11';window.updateDevicePicker?.();
     $('#browserProfile').value=DESKTOP_BROWSERS[saved?.browser]?saved.browser:'chrome';
-    renderBrowserVersions(saved?.version||null);
+    updateBrowserCompatibility();renderBrowserVersions(saved?.version||null);
   }catch(e){feedback.textContent='Could not read saved desktop profile: '+e.message;}
 }
 $('#deviceApply').addEventListener('click',async()=>{
@@ -960,7 +967,7 @@ $('#deviceReset').addEventListener('click',async()=>{
   button.disabled=true;feedback.textContent='Restoring the browser profile…';
   try{
     await send({type:'RESET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id});
-    $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();
+    $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();updateBrowserCompatibility();
     feedback.textContent='Default desktop browser profile restored. Reload the page.';
   }catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
