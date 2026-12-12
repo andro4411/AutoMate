@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Build, verify and debug local browser automation with AutoTabClicker workflows, templates and run history.">
-<title>Automation Hub · AutoTabClicker</title>
+<meta name="description" content="Build, verify and debug local browser automation with AutoMate workflows, templates and run history.">
+<title>Automation Hub · AutoMate</title>
 <link rel="icon" href="icons/icon32.png"><link rel="stylesheet" href="hub.css">
 </head>
 <body>
 <a class="skip-link" href="#hubMain">Skip to workspace</a>
 <div class="hub-shell">
 <aside class="sidebar" aria-label="Automation Hub">
-<a class="identity" href="#overview"><img src="icons/icon48.png" width="36" height="36" alt=""><span><strong>AutoTabClicker</strong><small>AUTOMATION HUB</small></span></a>
+<a class="identity" href="#overview"><img src="icons/icon48.png" width="36" height="36" alt=""><span><strong>AutoMate</strong><small>AUTOMATION HUB</small></span></a>
 <nav id="hubNav" aria-label="Main navigation">
 <button type="button" data-view="overview" class="nav-item active"><span aria-hidden="true">◈</span>Overview</button>
 <button type="button" data-view="workflows" class="nav-item"><span aria-hidden="true">☷</span>Workflows</button>
@@ -19,17 +19,17 @@
 <button type="button" data-view="history" class="nav-item"><span aria-hidden="true">◷</span>Run History</button>
 <button type="button" data-view="settings" class="nav-item"><span aria-hidden="true">⚙︎</span>Settings</button>
 </nav>
-<section class="target-card" aria-labelledby="targetTitle"><h2 id="targetTitle">Selected tab</h2><label for="targetTab">Tab ID</label><input id="targetTab" type="number" min="1" step="1" inputmode="numeric" placeholder="Open from the extension"><select id="grantedTabs" aria-label="Choose an available tab"><option value="">Available tabs…</option></select><p>Open AutoTabClicker on the webpage first to grant access. Runs stay assigned to that tab.</p></section>
+<section class="target-card" aria-labelledby="targetTitle"><h2 id="targetTitle">Selected tab</h2><label for="targetTab">Tab ID</label><input id="targetTab" type="number" min="1" step="1" inputmode="numeric" placeholder="Open from the extension"><select id="grantedTabs" aria-label="Choose an available tab"><option value="">Available tabs…</option></select><p>Open AutoMate on the webpage first to grant access. Runs stay assigned to that tab.</p></section>
 <div class="sidebar-bottom"><span class="local-dot" aria-hidden="true"></span><div><strong>Local by design</strong><small>Different Tabs. Different Actions.</small></div></div>
 </aside>
 <div class="workspace">
 <header class="topbar"><div class="crumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="pageCrumb">Overview</strong></div><div class="topbar-actions"><span class="development-badge" title="All capabilities are available in this development release">All features available</span><button id="hubTheme" type="button" class="icon-button" aria-label="Switch to dark theme" title="Switch theme">◐</button><a class="quiet-link" href="faq.html" target="_blank" rel="noopener">Help ↗</a></div></header>
 <div id="hubNotice" class="notice" role="status" aria-live="polite" hidden><span id="hubNoticeText"></span><button type="button" id="dismissNotice" aria-label="Dismiss notification">×</button></div>
 <main id="hubMain" tabindex="-1" aria-busy="true"><div class="loading-state"><span class="eyebrow">AUTOMATION HUB</span><h1>Opening your workspace…</h1><p>Loading local workflows and diagnostics.</p></div></main>
-<footer class="workspace-footer"><span>AutoTabClicker · Automation Hub</span><span>Workflows and diagnostics stay in this browser.</span></footer>
+<footer class="workspace-footer"><span>AutoMate · Automation Hub</span><span>Workflows and diagnostics stay in this browser.</span></footer>
 </div>
 </div>
 <dialog id="hubDialog" aria-labelledby="dialogTitle"><div class="dialog-shell"><div class="dialog-heading"><div><span id="dialogEyebrow" class="eyebrow"></span><h2 id="dialogTitle"></h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Close dialog">×</button></div><div id="dialogBody"></div></div></dialog>
 <input id="templateImportFile" type="file" accept="application/json,.json" hidden>
-<script src="workflow-schema.js"></script><script src="capabilities.js"></script><script src="workflow-templates.js"></script><script src="hub.js"></script>
+<script src="localization.js"></script><script src="workflow-schema.js"></script><script src="capabilities.js"></script><script src="workflow-templates.js"></script><script src="hub.js"></script>
 </body></html>
