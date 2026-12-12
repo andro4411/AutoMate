@@ -1,10 +1,10 @@
 /* On-demand, local action recording. No permanent content script or network endpoint. */
 (() => {
   'use strict';
-  const request=window.__autoTabClickerRecorderRequest;
-  delete window.__autoTabClickerRecorderRequest;
+  const request=window.__automateRecorderRequest;
+  delete window.__automateRecorderRequest;
   if(!request || typeof request.recordingId!=='string' || !request.recordingId)return;
-  if(window.__autoTabClickerRecorder?.finish)void window.__autoTabClickerRecorder.finish();
+  if(window.__automateRecorder?.finish)void window.__automateRecorder.finish();
   const recordingId=request.recordingId;
   const captureMode=request.captureMode==='coordinates'?'coordinates':'elements';
   const MAX_TEXT=10000;
@@ -14,8 +14,8 @@
   const sensitiveElements=new WeakSet(),pendingTexts=new Map(),pendingScrolls=new Map(),ledger=new Map();
   const history=new WeakMap();
   const host=document.createElement('div');
-  host.id='autotabclicker-recording-overlay';
-  host.setAttribute('data-autotabclicker-recorder','');
+  host.id='automate-recording-overlay';
+  host.setAttribute('data-automate-recorder','');
   Object.assign(host.style,{position:'fixed',zIndex:'2147483647',top:'12px',right:'12px',maxWidth:'calc(100vw - 24px)',pointerEvents:'auto'});
   const shadow=host.attachShadow({mode:'open'});
   const style=document.createElement('style');
@@ -23,7 +23,7 @@
   const panel=document.createElement('div');panel.className='panel';
   const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
   const copy=document.createElement('div');copy.className='copy';
-  const title=document.createElement('strong');title.className='title';title.textContent=captureMode==='coordinates'?'AutoTabClicker · Record points':'AutoTabClicker · Recording';
+  const title=document.createElement('strong');title.className='title';title.textContent=captureMode==='coordinates'?'automate · Record points':'automate · Recording';
   const detail=document.createElement('span');detail.className='detail';detail.setAttribute('role','status');detail.setAttribute('aria-live','polite');
   const button=document.createElement('button');button.type='button';button.className='stop';button.textContent='Stop recording';
   const moveButton=document.createElement('button');moveButton.type='button';moveButton.className='move';moveButton.textContent='⠿';
@@ -50,7 +50,7 @@
   // receiving the user's collection clicks. It never changes page layout.
   const pointSurface=captureMode==='coordinates'?document.createElement('div'):null;
   if(pointSurface){
-    pointSurface.setAttribute('data-autotabclicker-point-surface','');pointSurface.setAttribute('aria-hidden','true');
+    pointSurface.setAttribute('data-automate-point-surface','');pointSurface.setAttribute('aria-hidden','true');
     Object.assign(pointSurface.style,{position:'fixed',inset:'0',zIndex:'2147483646',background:'transparent',cursor:'crosshair',touchAction:'none'});
     for(const name of ['wheel','touchmove'])pointSurface.addEventListener(name,e=>{if(e.isTrusted){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}},{passive:false});
     document.documentElement.append(pointSurface);
@@ -170,7 +170,7 @@
     observer.disconnect();host.remove();pointSurface?.remove();
     for(const [name,fn] of listeners)document.removeEventListener(name,fn,true);
     window.removeEventListener('pagehide',pageHide);
-    if(window.__autoTabClickerRecorder===api)delete window.__autoTabClickerRecorder;
+    if(window.__automateRecorder===api)delete window.__automateRecorder;
   }
   function queue(items){
     for(const item of items){
@@ -318,5 +318,5 @@
   button.addEventListener('click',()=>void stop());
   const expiry=setTimeout(()=>void stop(),30*60*1000);
   const api={recordingId,finish,stop};
-  window.__autoTabClickerRecorder=api;
+  window.__automateRecorder=api;
 })();
