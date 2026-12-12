@@ -21,7 +21,7 @@ const mobileDeviceDebuggerTabs = new Set();
 const mobileDeviceProfileTabs = new Set();
 const mobileProfileConfiguredTabs = new Set();
 const mobileProfileApplyJobs = new Map();
-const GLOBAL_MOBILE_PROFILE_KEY='globalMobileDeviceProfile';
+const GLOBAL_MOBILE_PROFILE_KEY='globalDesktopBrowserProfile';
 const lastStates = new Map();
 const startingTabs = new Set();
 const startAttempts = new Map();
@@ -253,32 +253,56 @@ function getStatus(tabId) {
 function cdp(tabId, method, params) { return chrome.debugger.sendCommand({tabId},method,params); }
 async function applyMobileDeviceToTab(tabId,p){
   const tab=await chrome.tabs.get(tabId);
-  if(!/^https?:\/\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
+  if(!/^https?:\\/\\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'position-capture'};
+  const browser=String(p.browser||''),version=String(p.version||''),platform=String(p.platform||'');
+  if(!['chrome','edge','firefox','safari','opera','brave','vivaldi'].includes(browser)||
+    !/^\\d{1,3}(?:\\.\\d{1,3})?$/.test(version)||!['windows','mac','linux'].includes(platform))
+    throw new Error('Invalid desktop browser profile.');
   let attached=false;
   if(!sessions.has(tabId)&&!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){
     try{await chrome.debugger.attach({tabId},'1.3');mobileDeviceDebuggerTabs.add(tabId);attached=true;}
     catch(attachError){try{await cdp(tabId,'Emulation.canEmulate',{});}catch(_){throw attachError;}}
   }
-  const isIPad=p.os.startsWith('iPadOS'),isApple=isIPad||p.os.startsWith('iOS');
-  const chromeVersion=/^\\d{2,3}$/.test(String(p.chromeVersion||''))?String(p.chromeVersion):'131';
-  const platformVersion=p.os.replace(/^Android |^iOS |^iPadOS /,'').replace('_','.');
-  // The selected device is exposed in the actual User-Agent string. Keep a
-  // wide, non-mobile viewport separately so responsive pages use desktop layout.
-  const ua=isApple
-    ? 'Mozilla/5.0 ('+(isIPad?'iPad':'iPhone')+'; CPU '+(isIPad?'OS':'iPhone OS')+' '+platformVersion.replaceAll('.','_')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+platformVersion+' Mobile/15E148 Safari/604.1'
-    : 'Mozilla/5.0 (Linux; Android '+platformVersion+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+chromeVersion+'.0.0.0 Mobile Safari/537.36';
+  const osToken=platform==='windows'?'Windows NT 10.0; Win64; x64':
+    platform==='mac'?'Macintosh; Intel Mac OS X 10_15_7':'X11; Linux x86_64';
+  const engineVersion=String(p.engineVersion||version);
+  let ua='';
+  if(browser==='firefox'){
+    const rv=version.includes('.')?version:version+'.0';
+    ua='Mozilla/5.0 ('+(platform==='windows'?'Windows NT 10.0; Win64; x64':platform==='mac'?'Macintosh; Intel Mac OS X 10.15':'X11; Linux x86_64')+
+      '; rv:'+rv+') Gecko/20100101 Firefox/'+rv;
+  }else if(browser==='safari'){
+    const safariVersion=version;
+    ua='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+safariVersion+' Safari/605.1.15';
+  }else{
+    const chromeToken='Chrome/'+engineVersion+'.0.0.0';
+    ua='Mozilla/5.0 ('+osToken+') AppleWebKit/537.36 (KHTML, like Gecko) '+chromeToken+' Safari/537.36';
+    if(browser==='edge')ua+=' Edg/'+version+'.0.0.0';
+    if(browser==='opera')ua+=' OPR/'+version+'.0.0.0';
+    if(browser==='vivaldi')ua+=' Vivaldi/'+version;
+  }
+  const cdpParams={userAgent:ua,platform:platform==='windows'?'Win32':platform==='mac'?'MacIntel':'Linux x86_64',acceptLanguage:'en-US,en;q=0.9'};
+  if(['chrome','edge','opera','brave','vivaldi'].includes(browser)){
+    const brand=browser==='edge'?'Microsoft Edge':'Google Chrome';
+    cdpParams.userAgentMetadata={
+      brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:engineVersion},{brand,version:engineVersion}],
+      fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:engineVersion+'.0.0.0'},{brand,version:engineVersion+'.0.0.0'}],
+      platform:platform==='windows'?'Windows':platform==='mac'?'macOS':'Linux',
+      platformVersion:platform==='windows'?'10.0.0':platform==='mac'?'10.15.7':'0.0.0',
+      architecture:'x86',model:'',mobile:false,bitness:'64',wow64:false
+    };
+  }
   try{
-    await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9',userAgentMetadata:{brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:chromeVersion},{brand:'Google Chrome',version:chromeVersion}],fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:chromeVersion+'.0.0.0'},{brand:'Google Chrome',version:chromeVersion+'.0.0.0'}],platform:isApple?(isIPad?'iPadOS':'iOS'):'Android',platformVersion,architecture:isApple?'':'arm',model:isApple?(isIPad?'iPad':'iPhone'):p.model,mobile:false,bitness:'64',wow64:false}});
-    // Keep desktop layout dimensions independently of the mobile User-Agent.
-    await cdp(tabId,'Emulation.setDeviceMetricsOverride',{width:1365,height:768,deviceScaleFactor:1,mobile:false,screenWidth:1365,screenHeight:768});
-    // Keep real mouse-wheel scrolling available in desktop-layout emulation.
+    await cdp(tabId,'Emulation.setUserAgentOverride',cdpParams);
+    // Clear any old phone/tablet viewport override. Keep the real desktop window size.
+    await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
     await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false});
     mobileDeviceProfileTabs.add(tabId);mobileProfileConfiguredTabs.add(tabId);
     return {applied:true};
   }catch(error){
-    if(attached){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){}}
-    throw new Error('Could not apply mobile emulation: '+(error.message||String(error)));
+    if(attached){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){ }}
+    throw new Error('Could not apply desktop browser profile: '+(error.message||String(error)));
   }
 }
 async function resetMobileDeviceForTab(tabId){
@@ -315,7 +339,7 @@ async function applySavedGlobalMobileProfile(tabId){
   if(mobileProfileConfiguredTabs.has(tabId)||mobileProfileApplyJobs.has(tabId))return;
   const job=(async()=>{
     const saved=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
-    if(saved?.id)await applyMobileDeviceToTab(tabId,saved);
+    if(saved?.browser&&saved?.version)await applyMobileDeviceToTab(tabId,saved);
   })().catch(()=>{}).finally(()=>mobileProfileApplyJobs.delete(tabId));
   mobileProfileApplyJobs.set(tabId,job);
   await job;
@@ -1734,17 +1758,18 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       return handleHubMessage(message);
     }
     switch(message?.type){
-      case 'SET_MOBILE_DEVICE':{
-        if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
+      case 'SET_DESKTOP_BROWSER_PROFILE':{
+        if(!isExtensionUiSender(sender))throw new Error('Apply a desktop browser profile from the AutoMate popup.');
         const p=message.profile;
-        if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.os!=='string'||typeof p.model!=='string'||!Number.isInteger(p.width)||!Number.isInteger(p.height)||!Number.isFinite(p.dpr)||p.width<320||p.width>1200||p.height<500||p.height>2400||p.dpr<1||p.dpr>4)throw new Error('Invalid mobile device profile.');
+        if(!p||typeof p.id!=='string'||typeof p.name!=='string'||typeof p.browser!=='string'||typeof p.version!=='string'||typeof p.platform!=='string')throw new Error('Invalid desktop browser profile.');
+        await chrome.storage.local.remove('globalMobileDeviceProfile');
         await chrome.storage.local.set({[GLOBAL_MOBILE_PROFILE_KEY]:p});
         const result=await applyGlobalMobileProfileToOpenTabs(p);
         return {ok:true,profileName:p.name,...result};
       }
-      case 'RESET_MOBILE_DEVICE':{
-        if(!isExtensionUiSender(sender))throw new Error('Reset a device profile from the AutoMate popup.');
-        await chrome.storage.local.remove(GLOBAL_MOBILE_PROFILE_KEY);
+      case 'RESET_DESKTOP_BROWSER_PROFILE':{
+        if(!isExtensionUiSender(sender))throw new Error('Reset a desktop browser profile from the AutoMate popup.');
+        await chrome.storage.local.remove([GLOBAL_MOBILE_PROFILE_KEY,'globalMobileDeviceProfile']);
         const result=await resetGlobalMobileProfileOnOpenTabs();
         return {ok:true,...result};
       }
