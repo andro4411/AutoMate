@@ -658,11 +658,11 @@ const smoothProfiles={
 };
 async function smoothScrollMetrics(s){
   const result=await cdp(s.tabId,'Runtime.evaluate',{
-    expression:'(() => { const root=document.scrollingElement||document.documentElement; return { width: Math.max(innerWidth,1), height:Math.max(innerHeight,1), y:root.scrollTop, max:Math.max(0,root.scrollHeight-root.clientHeight) }; })()',
+    expression:'(() => { const width=Math.max(innerWidth,1),height=Math.max(innerHeight,1),p=window.__autoTabClickerCursorV18?.last; const x=p&&Number.isFinite(p.x)?Math.min(Math.max(1,p.x),Math.max(1,width-1)):width/2; const y=p&&Number.isFinite(p.y)?Math.min(Math.max(1,p.y),Math.max(1,height-1)):height/2; let el=document.elementFromPoint(x,y); while(el?.shadowRoot){const child=el.shadowRoot.elementFromPoint(x,y);if(!child||child===el)break;el=child;} let scroller=null; for(let node=el;node;){const style=getComputedStyle(node);if(node.scrollHeight>node.clientHeight+2&&/(auto|scroll|overlay)/.test(style.overflowY)){scroller=node;break;}const root=node.getRootNode?.();node=node.parentElement||(root instanceof ShadowRoot?root.host:null);} const root=document.scrollingElement||document.documentElement,target=scroller||root; return {width,height,x,y,yPosition:target.scrollTop,max:Math.max(0,target.scrollHeight-target.clientHeight)}; })()',
     returnByValue:true
   });
   const v=result?.result?.value;
-  if(!v || !Number.isFinite(v.max) || !Number.isFinite(v.y) || !Number.isFinite(v.width) || !Number.isFinite(v.height))
+  if(!v || !Number.isFinite(v.max) || !Number.isFinite(v.yPosition) || !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.width) || !Number.isFinite(v.height))
     throw new Error('Could not read page scroll bounds.');
   return v;
 }
@@ -671,11 +671,11 @@ async function smoothRandomWheel(s){
   const bounds=await smoothScrollMetrics(s);
   if(bounds.max<3)return false; // A short page has nowhere to move.
   if(s.smoothDirection!==1 && s.smoothDirection!==-1)s.smoothDirection=1;
-  if(bounds.y<=12)s.smoothDirection=1;
-  else if(bounds.y>=bounds.max-12)s.smoothDirection=-1;
+  if(bounds.yPosition<=12)s.smoothDirection=1;
+  else if(bounds.yPosition>=bounds.max-12)s.smoothDirection=-1;
   else if(s.smoothMoves>3 && Math.random()<0.075)s.smoothDirection*=-1;
   const style=smoothProfiles[s.config.scroll.smoothSpeed]||smoothProfiles.balanced;
-  const distance=Math.min(scrollRandomInt(...style.distance),Math.max(2, s.smoothDirection===1?bounds.max-bounds.y:bounds.y));
+  const distance=Math.min(scrollRandomInt(...style.distance),Math.max(2, s.smoothDirection===1?bounds.max-bounds.yPosition:bounds.yPosition));
   const direction=s.smoothDirection;
   const duration=scrollRandomInt(...style.duration);
   const slices=Math.max(8,Math.min(19,Math.round(duration/58)));
@@ -688,7 +688,7 @@ async function smoothRandomWheel(s){
     const delta=direction*distance*(current-previous);
     previous=current;
     await cdp(s.tabId,'Input.dispatchMouseEvent',{
-      type:'mouseWheel',x:Math.max(1,bounds.width/2),y:Math.max(1,bounds.height/2),
+      type:'mouseWheel',x:bounds.x,y:bounds.y,
       deltaX:0,deltaY:delta,modifiers:0,pointerType:'mouse'
     });
     if(i<slices && !await waitForBurst(s,interval))return false;
