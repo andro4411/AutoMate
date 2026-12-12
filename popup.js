@@ -16,6 +16,50 @@ const modeBtns=[...document.querySelectorAll('[data-mode]')];
 const THEME_KEY='uiTheme';
 const COLLAPSE_KEY='popupCollapsed';
 const SHORTCUTS_KEY='customShortcuts';
+const MOBILE_DEVICE_PROFILES=[
+  {id:"s25u",name:"Samsung Galaxy S25 Ultra",os:"Android 15",model:"SM-S938B",width:412,height:915,dpr:3.5},
+  {id:"s25p",name:"Samsung Galaxy S25+",os:"Android 15",model:"SM-S936B",width:384,height:854,dpr:3},
+  {id:"s25",name:"Samsung Galaxy S25",os:"Android 15",model:"SM-S931B",width:384,height:854,dpr:3},
+  {id:"s24u",name:"Samsung Galaxy S24 Ultra",os:"Android 14",model:"SM-S928B",width:384,height:854,dpr:3.5},
+  {id:"s24p",name:"Samsung Galaxy S24+",os:"Android 14",model:"SM-S926B",width:384,height:854,dpr:3},
+  {id:"s24",name:"Samsung Galaxy S24",os:"Android 14",model:"SM-S921B",width:360,height:780,dpr:3},
+  {id:"s23u",name:"Samsung Galaxy S23 Ultra",os:"Android 14",model:"SM-S918B",width:384,height:854,dpr:3.5},
+  {id:"s23",name:"Samsung Galaxy S23",os:"Android 14",model:"SM-S911B",width:360,height:780,dpr:3},
+  {id:"s22u",name:"Samsung Galaxy S22 Ultra",os:"Android 13",model:"SM-S908B",width:384,height:854,dpr:3.5},
+  {id:"s22",name:"Samsung Galaxy S22",os:"Android 13",model:"SM-S901B",width:360,height:780,dpr:3},
+  {id:"a55",name:"Samsung Galaxy A55",os:"Android 14",model:"SM-A556B",width:384,height:854,dpr:2.75},
+  {id:"a35",name:"Samsung Galaxy A35",os:"Android 14",model:"SM-A356B",width:384,height:854,dpr:2.75},
+  {id:"a15",name:"Samsung Galaxy A15",os:"Android 14",model:"SM-A155F",width:360,height:800,dpr:2.5},
+  {id:"fold6",name:"Samsung Galaxy Z Fold6",os:"Android 14",model:"SM-F956B",width:344,height:882,dpr:3},
+  {id:"flip6",name:"Samsung Galaxy Z Flip6",os:"Android 14",model:"SM-F741B",width:360,height:748,dpr:3},
+  {id:"pixel9p",name:"Google Pixel 9 Pro XL",os:"Android 15",model:"Pixel 9 Pro XL",width:448,height:998,dpr:3},
+  {id:"pixel9",name:"Google Pixel 9",os:"Android 15",model:"Pixel 9",width:412,height:915,dpr:2.625},
+  {id:"pixel8p",name:"Google Pixel 8 Pro",os:"Android 14",model:"Pixel 8 Pro",width:448,height:998,dpr:3},
+  {id:"pixel8",name:"Google Pixel 8",os:"Android 14",model:"Pixel 8",width:412,height:915,dpr:2.625},
+  {id:"pixel7",name:"Google Pixel 7",os:"Android 14",model:"Pixel 7",width:412,height:915,dpr:2.625},
+  {id:"xia14u",name:"Xiaomi 14 Ultra",os:"Android 14",model:"24030PN60G",width:393,height:873,dpr:3},
+  {id:"xia14",name:"Xiaomi 14",os:"Android 14",model:"23127PN0CG",width:393,height:873,dpr:3},
+  {id:"redmi13",name:"Xiaomi Redmi Note 13 Pro",os:"Android 14",model:"2312DRA50G",width:393,height:873,dpr:2.75},
+  {id:"poco",name:"POCO X6 Pro",os:"Android 14",model:"2311DRK48G",width:393,height:873,dpr:2.75},
+  {id:"one12",name:"OnePlus 12",os:"Android 14",model:"CPH2581",width:412,height:915,dpr:3},
+  {id:"one11",name:"OnePlus 11",os:"Android 14",model:"CPH2449",width:412,height:915,dpr:3},
+  {id:"op12",name:"OPPO Find X7 Ultra",os:"Android 14",model:"PHY110",width:412,height:915,dpr:3},
+  {id:"vivo",name:"vivo X100 Pro",os:"Android 14",model:"V2309A",width:412,height:915,dpr:3},
+  {id:"honor",name:"HONOR Magic6 Pro",os:"Android 14",model:"BVL-N49",width:412,height:915,dpr:3},
+  {id:"moto",name:"Motorola Edge 50 Pro",os:"Android 14",model:"XT2403-4",width:393,height:873,dpr:2.75},
+  {id:"iphone16pm",name:"iPhone 16 Pro Max",os:"iOS 18_0",model:"",width:440,height:956,dpr:3},
+  {id:"iphone16p",name:"iPhone 16 Pro",os:"iOS 18_0",model:"",width:402,height:874,dpr:3},
+  {id:"iphone16",name:"iPhone 16",os:"iOS 18_0",model:"",width:393,height:852,dpr:3},
+  {id:"iphone15pm",name:"iPhone 15 Pro Max",os:"iOS 17_0",model:"",width:430,height:932,dpr:3},
+  {id:"iphone15p",name:"iPhone 15 Pro",os:"iOS 17_0",model:"",width:393,height:852,dpr:3},
+  {id:"iphone15",name:"iPhone 15",os:"iOS 17_0",model:"",width:393,height:852,dpr:3},
+  {id:"iphone14p",name:"iPhone 14 Pro",os:"iOS 16_0",model:"",width:393,height:852,dpr:3},
+  {id:"iphone14",name:"iPhone 14",os:"iOS 16_0",model:"",width:390,height:844,dpr:3},
+  {id:"iphone13",name:"iPhone 13",os:"iOS 15_0",model:"",width:390,height:844,dpr:3},
+  {id:"iphoneSE",name:"iPhone SE (3rd gen)",os:"iOS 16_0",model:"",width:375,height:667,dpr:2},
+  {id:"ipadpro",name:"iPad Pro 11-inch",os:"iPadOS 17_0",model:"",width:834,height:1194,dpr:2},
+  {id:"ipadair",name:"iPad Air",os:"iPadOS 17_0",model:"",width:820,height:1180,dpr:2}
+];
 const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:true,key:'A',code:'KeyA'},stop:{ctrl:false,alt:false,shift:false,key:'',code:''}};
 let popupCollapsed=false;
 function setCaptureGuard(active){
@@ -871,6 +915,30 @@ $('#manageGlobalShortcuts').addEventListener('click',()=>{
 for(const button of document.querySelectorAll('[data-settings-theme]')){
   button.addEventListener('click',()=>void applyTheme(button.dataset.settingsTheme));
 }
+
+function getMobileDeviceProfile(id){return MOBILE_DEVICE_PROFILES.find(item=>item.id===id)||null;}
+async function refreshDeviceProfileUI(){
+  const select=$('#deviceProfile'),feedback=$('#deviceFeedback');if(!select||!activeTab?.id)return;
+  try{const key='mobileDeviceProfile:'+activeTab.id;const saved=(await chrome.storage.local.get(key))[key]||'';select.value=getMobileDeviceProfile(saved)?saved:'';}
+  catch(e){feedback.textContent='Could not read saved device profile: '+e.message;}
+}
+$('#deviceApply').addEventListener('click',async()=>{
+  const profile=getMobileDeviceProfile($('#deviceProfile').value),feedback=$('#deviceFeedback'),button=$('#deviceApply');
+  if(!profile){feedback.textContent='Choose a device profile first.';return;}
+  if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
+  button.disabled=true;feedback.textContent='Applying mobile profile…';
+  try{await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';}
+  catch(e){feedback.textContent='Could not apply profile: '+e.message;}
+  finally{button.disabled=false;}
+});
+$('#deviceReset').addEventListener('click',async()=>{
+  const feedback=$('#deviceFeedback'),button=$('#deviceReset');if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
+  button.disabled=true;feedback.textContent='Restoring the browser profile…';
+  try{await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});await chrome.storage.local.remove('mobileDeviceProfile:'+activeTab.id);$('#deviceProfile').value='';feedback.textContent='Mobile emulation removed from this tab. Reload the page.';}
+  catch(e){feedback.textContent='Could not reset profile: '+e.message;}
+  finally{button.disabled=false;}
+});
+
 $('#hardReset').addEventListener('click',()=>{
   $('#hardReset').hidden=true;
   $('#resetConfirm').hidden=false;
@@ -930,6 +998,7 @@ document.body.setAttribute('aria-busy','true');
     await applyTheme(local[THEME_KEY]||'light', false);
     setCollapsed(local[COLLAPSE_KEY]||false, false);
     renderProfiles();
+    await refreshDeviceProfileUI();
     updateShortcutUI();
     initialized=true;document.body.setAttribute('aria-busy','false');
     render();
