@@ -23,8 +23,9 @@
   });
   const highlight=document.createElement('div');
   Object.assign(highlight.style,{
-    position:'fixed',zIndex:'2147483646',pointerEvents:'none',border:'2px solid #2563eb',
-    background:'rgba(37,99,235,.10)',borderRadius:'4px',boxSizing:'border-box',display:'none'
+    position:'fixed',zIndex:'2147483646',pointerEvents:'none',border:'4px solid #ffea00',
+    background:'rgba(255,234,0,.10)',borderRadius:'5px',boxSizing:'border-box',display:'none',
+    boxShadow:'0 0 0 3px #111,0 0 0 6px #fff,0 2px 18px #000'
   });
   const pointMarker=pointMode?document.createElement('div'):null;
   if(pointMarker){
@@ -60,6 +61,59 @@
     if(!hovered?.isConnected){highlight.style.display='none';return;}
     const r=hovered.getBoundingClientRect();
     Object.assign(highlight.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',display:'block'});
+  }
+  function keepTargetMarker(spec){
+    try{
+      window.__autoMateTargetMarkerV1?.cleanup?.();
+      const ring=document.createElement('div');
+      const center=document.createElement('span');
+      ring.setAttribute('data-automate-target-marker','');
+      ring.setAttribute('aria-hidden','true');
+      ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:46px!important;height:46px!important;box-sizing:border-box!important;border:5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 3px #111,0 0 0 6px #fff,0 3px 18px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;';
+      center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:10px!important;height:10px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #111!important;';
+      ring.append(center);document.documentElement.append(ring);
+      let current={...spec},observer=null,resizeObserver=null;
+      const resolveElement=()=>{
+        try{
+          const parts=String(current.selector||'').split(/\\s*>>>\\s*/);
+          let root=document,el=null;
+          for(let i=0;i<parts.length;i++){
+            el=root.querySelector(parts[i]);
+            if(!el)return null;
+            if(i<parts.length-1){root=el.shadowRoot;if(!root)return null;}
+          }
+          return el;
+        }catch(_){return null;}
+      };
+      const update=()=>{
+        let x=current.x,y=current.y;
+        if(current.target==='element'){
+          const el=resolveElement();
+          if(!el?.isConnected){ring.style.display='none';return;}
+          const r=el.getBoundingClientRect();
+          if(!r.width||!r.height){ring.style.display='none';return;}
+          x=r.left+r.width/2;y=r.top+r.height/2;
+        }
+        if(!Number.isFinite(x)||!Number.isFinite(y)){ring.style.display='none';return;}
+        ring.style.left=x+'px';ring.style.top=y+'px';ring.style.display='block';
+      };
+      const setStatus=status=>{
+        const color=status==='running'?'#00c853':'#ff1744';
+        ring.style.borderColor=color;center.style.background=color;
+      };
+      const cleanup=()=>{
+        observer?.disconnect();resizeObserver?.disconnect();
+        document.removeEventListener('scroll',update,true);
+        window.removeEventListener('resize',update);
+        ring.remove();
+        if(window.__autoMateTargetMarkerV1?.cleanup===cleanup)delete window.__autoMateTargetMarkerV1;
+      };
+      observer=new MutationObserver(update);
+      observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true});
+      document.addEventListener('scroll',update,true);window.addEventListener('resize',update);
+      window.__autoMateTargetMarkerV1={setStatus,update,cleanup,updateSpec(next){current={...next};update();}};
+      setStatus('stopped');update();
+    }catch(_){}
   }
   function cleanup(){
     if(finished)return;finished=true;
@@ -122,6 +176,7 @@
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       const pointViewport={width:innerWidth,height:innerHeight},x=Math.round(e.clientX),y=Math.round(e.clientY);
       if(x<0||y<0||x>=pointViewport.width||y>=pointViewport.height)return;
+      keepTargetMarker({target:'point',x,y,selector:''});
       cleanup();send({x,y,pointViewport});return;
     }
     const el=targetOf(e);if(!el || el===badge || el===highlight)return;
@@ -133,7 +188,9 @@
     const r=el.getBoundingClientRect();
     const label=el.localName+(el.id?'#'+el.id:'')+(el.classList?.length?'.'+[...el.classList].slice(0,2).join('.'):'');
     const fingerprint=globalThis.AutoTabRecovery?.collect?.(el,selector)||null;
-    cleanup();send({selector,label,fingerprint,x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});
+    const x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);
+    keepTargetMarker({target:'element',x,y,selector});
+    cleanup();send({selector,label,fingerprint,x,y});
   }
   function cancelKey(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelPicker();}}
   function cancelPicker(){cleanup();send({cancel:true});}
