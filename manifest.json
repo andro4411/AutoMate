@@ -3,8 +3,8 @@
   "manifest_version": 3,
   "name": "AutoMate",
   "short_name": "AutoMate",
-  "description": "Browser automation: auto clicks, key presses, recording, refreshing and verified workflows in Chrome and Edge.",
-  "version": "2.16.11",
+  "description": "Desktop browser identity emulation and browser automation for Chrome and Edge.",
+  "version": "2.16.12",
   "minimum_chrome_version": "118",
   "permissions": [
     "activeTab",
