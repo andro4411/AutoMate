@@ -73,6 +73,7 @@
       center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
       ring.append(center);document.documentElement.append(ring);
       let current={...spec},observer=null,resizeObserver=null;
+      ring.dataset.automateDragBound='1';
       let dragPointer=null,dragged=false;
       ring.addEventListener('pointerdown',event=>{
         if(!event.isTrusted||event.button!==0)return;
