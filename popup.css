@@ -546,4 +546,3 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 /* Script library import/export controls */
 #scriptImportFile { display:none !important; }
 
-.window-cycle-input input, #windowCycleFeedback { min-height: 14px; line-height: 1.4; }
