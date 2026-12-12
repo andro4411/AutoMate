@@ -871,9 +871,9 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
             if(!Number.isFinite(x)||!Number.isFinite(y)){ring.style.display='none';return;}
             ring.style.left=x+'px';ring.style.top=y+'px';ring.style.display='block';
           };
-          const setStatus=value=>{const color=value==='running'?'#00c853':'#ff1744';ring.style.borderColor=color;center.style.background=color;};
+          const setStatus=value=>{const color=value==='running'?'#00c853':'#ff1744';ring.style.setProperty('border-color',color,'important');center.style.setProperty('background',color,'important');};
           const cleanup=()=>{observer?.disconnect();document.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);ring.remove();if(window.__autoMateTargetMarkerV1?.cleanup===cleanup)delete window.__autoMateTargetMarkerV1;};
-          observer=new MutationObserver(update);observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true});
+          observer=new MutationObserver(records=>{if(records.some(record=>record.target!==ring&&!ring.contains(record.target)))update();});observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true});
           document.addEventListener('scroll',update,true);window.addEventListener('resize',update);
           window.__autoMateTargetMarkerV1={setStatus,update,cleanup,updateSpec(next){current={...next};update();}};
           setStatus(spec.status);update();
