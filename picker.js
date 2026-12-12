@@ -148,7 +148,7 @@
     highlight.remove();badge.remove();pointMarker?.remove();shield?.remove();
     document.removeEventListener('mousemove',move,true);
     document.removeEventListener('pointermove',move,true);
-    document.removeEventListener('click',choose,true);
+    document.removeEventListener(pointMode?'pointerup':'click',choose,true);
     document.removeEventListener('auxclick',choose,true);
     for(const type of blockedEvents)window.removeEventListener(type,blockPointer,true);
     document.removeEventListener('keydown',cancelKey,true);
@@ -201,6 +201,7 @@
   function choose(e){
     if(!e.isTrusted)return;
     if(pointMode){
+      if(e.button!==0)return;
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
       const pointViewport={width:innerWidth,height:innerHeight},x=Math.round(e.clientX),y=Math.round(e.clientY);
       if(x<0||y<0||x>=pointViewport.width||y>=pointViewport.height)return;
@@ -223,13 +224,13 @@
   function cancelKey(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelPicker();}}
   function cancelPicker(){cleanup();send({cancel:true});}
   function pageHide(){cleanup();send({cancel:true});}
-  const blockedEvents=pointMode?['pointerdown','pointerup','mousedown','mouseup','contextmenu']:[];
+  const blockedEvents=pointMode?['pointerdown','mousedown','mouseup','contextmenu']:[];
   function blockPointer(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();}
   const expiry=setTimeout(cancelPicker,300000);
   window.__tabPilotCancelPicker=cancelPicker;
   document.addEventListener('mousemove',move,true);
   document.addEventListener('pointermove',move,true);
-  document.addEventListener('click',choose,true);
+  document.addEventListener(pointMode?'pointerup':'click',choose,true);
   if(pointMode)document.addEventListener('auxclick',choose,true);
   for(const type of blockedEvents)window.addEventListener(type,blockPointer,true);
   document.addEventListener('keydown',cancelKey,true);
