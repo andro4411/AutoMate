@@ -1041,7 +1041,7 @@ $('#deviceReset').addEventListener('click',async()=>{
   try{
     await send({type:'RESET_DESKTOP_BROWSER_PROFILE',tabId:activeTab.id});
     $('#desktopProfile').value='win11';$('#browserProfile').value='chrome';renderBrowserVersions();window.updateDevicePicker?.();updateBrowserCompatibility();
-    feedback.textContent='Default desktop profile restored. Reload the page.';
+    feedback.textContent='Default device profile restored. Reload the page.';
   }catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
 });
