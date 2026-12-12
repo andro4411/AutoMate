@@ -1792,6 +1792,51 @@ async function handleHubMessage(message){
   }
 }
 
+
+const USER_SCRIPT_JOB_PREFIX='autoMateUserScriptJob:';
+const userScriptJobKey=tabId=>USER_SCRIPT_JOB_PREFIX+tabId;
+async function readUserScriptJob(tabId){const key=userScriptJobKey(tabId),data=await chrome.storage.session.get(key);return data[key]||null;}
+async function writeUserScriptJob(tabId,job){await chrome.storage.session.set({[userScriptJobKey(tabId)]:job});}
+async function publishUserScriptJob(tabId,job){
+  await writeUserScriptJob(tabId,job);
+  try{await chrome.runtime.sendMessage({type:'USER_SCRIPT_STATUS_UPDATE',tabId,status:job.status,output:job.output||'',error:job.error||''});}catch(_){}
+}
+async function executeUserScriptJob(tabId){
+  const job=await readUserScriptJob(tabId);if(!job||job.status!=='running'||job.expectedUrl)return;
+  try{
+    const injected=await chrome.scripting.executeScript({target:{tabId},world:'MAIN',args:[job.code,job.state||{}],func:async(source,initialState)=>{
+      const previous=window.__autoMateUserScriptRunner;previous?.controller?.abort();
+      const controller=new AbortController(),logs=[];
+      const stringify=value=>{try{return typeof value==='string'?value:JSON.stringify(value);}catch{return String(value);}};
+      const automate={
+        state:initialState&&typeof initialState==='object'?initialState:{},signal:controller.signal,
+        log:(...values)=>logs.push(values.map(stringify).join(' ')),
+        find:selector=>document.querySelector(selector),findAll:selector=>Array.from(document.querySelectorAll(selector)),
+        click:target=>{const element=typeof target==='string'?document.querySelector(target):target;if(!element)throw new Error('Element not found: '+target);element.click();return element;},
+        type:(target,value)=>{const element=typeof target==='string'?document.querySelector(target):target;if(!element)throw new Error('Element not found: '+target);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element),'value')?.set;if(setter)setter.call(element,String(value));else element.value=String(value);element.dispatchEvent(new Event('input',{bubbles:true}));element.dispatchEvent(new Event('change',{bubbles:true}));return element;},
+        wait:ms=>new Promise((resolve,reject)=>{if(controller.signal.aborted){reject(new Error('Stopped'));return;}const timer=setTimeout(done,Math.max(0,Number(ms)||0));function done(){controller.signal.removeEventListener('abort',abort);resolve();}function abort(){clearTimeout(timer);controller.signal.removeEventListener('abort',abort);reject(new Error('Stopped'));}controller.signal.addEventListener('abort',abort,{once:true});}),
+        scroll:(x=0,y=0)=>window.scrollBy(Number(x)||0,Number(y)||0),
+        navigate:(url,state={})=>({__autoMateNavigate:true,url:String(url),state:state&&typeof state==='object'?state:{}})
+      };
+      window.__autoMateUserScriptRunner={controller};
+      try{const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;const runner=new AsyncFunction('automate',source);const result=await runner(automate);return {ok:true,logs,result};}
+      catch(error){return {ok:false,logs,error:error?.stack||error?.message||String(error)};}
+      finally{if(window.__autoMateUserScriptRunner?.controller===controller)delete window.__autoMateUserScriptRunner;}
+    }});
+    const value=injected?.[0]?.result;if(!value)throw new Error('The page did not return a script result.');
+    job.logs=[...(job.logs||[]),...(value.logs||[])].slice(-5000);
+    if(!value.ok){job.status='error';job.error=String(value.error||'Script failed.');job.output=[...job.logs,job.error].join('\n');job.updatedAt=Date.now();await publishUserScriptJob(tabId,job);return;}
+    const directive=value.result;
+    if(directive&&directive.__autoMateNavigate===true){
+      const destination=new URL(directive.url);if(!['http:','https:'].includes(destination.protocol))throw new Error('Navigation is limited to HTTP and HTTPS pages.');
+      job.state=directive.state||{};job.expectedUrl=destination.origin+destination.pathname;job.output=job.logs.join('\n')||'Script is continuing after page navigation…';job.updatedAt=Date.now();
+      await writeUserScriptJob(tabId,job);await chrome.tabs.update(tabId,{url:destination.href});return;
+    }
+    job.status='completed';job.output=[...job.logs,(directive===undefined?[]:['Result: '+(typeof directive==='string'?directive:JSON.stringify(directive))])].filter(Boolean).join('\n')||'Script completed without output.';
+    job.updatedAt=Date.now();await publishUserScriptJob(tabId,job);
+  }catch(error){job.status='error';job.error=error?.message||String(error);job.output=[...(job.logs||[]),job.error].join('\n');job.updatedAt=Date.now();await publishUserScriptJob(tabId,job);}
+}
+
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   (async()=>{
     // Finish old owned capture cleanup before a new command enters recorder
@@ -1837,6 +1882,26 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
           if(sender.id!==chrome.runtime.id||sender.frameId!==0||message.recordingId!==recording.recordingId)throw new Error('Invalid recording sender or session.');
         }
         return actionRecorder.stop(id,typeof message.reason==='string'?message.reason.slice(0,160):'Recording saved.',sender.tab?message.actions:[]);
+      }
+      case 'USER_SCRIPT_START':{
+        if(!isExtensionUiSender(sender))throw new Error('Start a user script from the AutoMate popup.');
+        if(!Number.isInteger(tabId)||typeof message.code!=='string'||!message.code.trim())throw new Error('Choose a tab and provide JavaScript code.');
+        if(message.code.length>250000)throw new Error('The script is too large (maximum 250 KB).');
+        const tab=await chrome.tabs.get(tabId);if(!/^https?:\/\//i.test(tab.url||''))throw new Error('User scripts can run only on HTTP or HTTPS pages.');
+        const job={status:'running',code:message.code,state:{},logs:[],output:'Starting script…',error:'',expectedUrl:null,startedAt:Date.now(),updatedAt:Date.now()};
+        await writeUserScriptJob(tabId,job);void executeUserScriptJob(tabId);return {ok:true,status:'running'};
+      }
+      case 'USER_SCRIPT_STOP':{
+        if(!isExtensionUiSender(sender))throw new Error('Stop a user script from the AutoMate popup.');
+        if(!Number.isInteger(tabId))throw new Error('No target tab was selected.');
+        const job=await readUserScriptJob(tabId);if(!job||job.status!=='running')return {ok:true,status:job?.status||'idle'};
+        job.status='stopped';job.expectedUrl=null;job.output=[...(job.logs||[]),'Stop requested.'].join('\n');job.updatedAt=Date.now();await publishUserScriptJob(tabId,job);
+        try{await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:()=>{window.__autoMateUserScriptRunner?.controller.abort();return true;}});}catch(_){}
+        return {ok:true,status:'stopped'};
+      }
+      case 'USER_SCRIPT_GET_STATUS':{
+        if(!isExtensionUiSender(sender))throw new Error('Read user-script status from the AutoMate popup.');
+        return {ok:true,job:await readUserScriptJob(tabId)};
       }
       case 'START':return {state:await startAutomation(tabId,message.config)};
       case 'STOP':{
@@ -1902,7 +1967,12 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   })().then(reply).catch(e=>reply({ok:false,error:e.message||String(e)}));
   return true;
 });
+chrome.tabs.onUpdated.addListener((id,change,tab)=>{
+  if(change.status!=='complete')return;
+  void (async()=>{const job=await readUserScriptJob(id);if(!job||job.status!=='running'||!job.expectedUrl)return;let current='';try{const url=new URL(tab?.url||change.url||'');current=url.origin+url.pathname;}catch(_){return;}if(current!==job.expectedUrl)return;job.expectedUrl=null;job.updatedAt=Date.now();await writeUserScriptJob(id,job);await executeUserScriptJob(id);})().catch(()=>{});
+});
 chrome.tabs.onRemoved.addListener(id=>{
+  void chrome.storage.session.remove(userScriptJobKey(id)).catch(()=>{});
   void actionRecorder.stop(id,'Recording ended because the tab was closed.').finally(()=>chrome.storage.session.remove(configKey(id))).catch(()=>{});
   const attempt=startAttempts.get(id);if(attempt)attempt.cancelled=true;
   mobileDeviceProfileTabs.delete(id);mobileProfileConfiguredTabs.delete(id);mobileProfileApplyJobs.delete(id);if(mobileDeviceDebuggerTabs.has(id)){mobileDeviceDebuggerTabs.delete(id);void chrome.debugger.detach({tabId:id}).catch(()=>{});}
