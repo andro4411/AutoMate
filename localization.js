@@ -74,7 +74,7 @@
     'Reset & maintenance':'Сброс и обслуживание','Start fresh when you need to':'Начните с чистого листа, когда потребуется',
     'Remove saved settings, profiles, presets, and shortcuts. Active tasks will stop.':'Удалить сохранённые настройки, профили, пресеты и сочетания клавиш. Активные задачи будут остановлены.',
     'Hard reset app':'Полный сброс','Reset everything?':'Сбросить всё?','This cannot be undone.':'Это действие нельзя отменить.',
-    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate':'AutoMate','AutoTabClicker':'AutoMate','⌖ Pick':'⌖ Выбрать'
+    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate':'AutoMate','automate':'AutoMate','⌖ Pick':'⌖ Выбрать'
 
   };
 
