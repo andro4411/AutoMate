@@ -127,7 +127,7 @@ function setCaptureGuard(active){
   if(!active){const port=capturePort;capturePort=null;try{port?.disconnect();}catch(_){}return;}
   if(capturePort||typeof chrome.runtime.connect!=='function')return;
   try{
-    const port=chrome.runtime.connect({name:'autotabclicker-key-capture'});capturePort=port;
+    const port=chrome.runtime.connect({name:'automate-key-capture'});capturePort=port;
     port.onDisconnect.addListener(()=>{
       if(capturePort!==port)return;
       capturePort=null;shortcutCapture=null;stopRecord();updateShortcutUI();
