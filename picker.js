@@ -70,7 +70,7 @@
       ring.setAttribute('data-automate-target-marker','');
       ring.setAttribute('aria-hidden','true');
       ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:11.5px!important;height:11.5px!important;box-sizing:border-box!important;border:1.25px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 .75px #111,0 0 0 1.5px #fff,0 1px 4px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
-      center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
+      center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:2.5px!important;height:2.5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:.5px solid #fff!important;box-shadow:0 0 0 .5px #111!important;';
       const handle=document.createElement('span');
       handle.setAttribute('data-automate-marker-handle','');
       handle.style.cssText='position:absolute!important;right:-7px!important;top:-7px!important;width:12px!important;height:12px!important;border-radius:50%!important;background:radial-gradient(circle,#ffea00 0 2px,transparent 2.5px)!important;border:0!important;box-shadow:none!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;';
