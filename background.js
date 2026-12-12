@@ -272,7 +272,7 @@ async function waitForStablePointViewport(tabId,expected=null,check=()=>{}){
   }
   throw new Error(expected?'The page size changed since this position was recorded. Keep the same window size and zoom, then record the position again.':'The page is still resizing. Wait for it to settle, then record the position again.');
 }
-function publicPointLease(lease){return {tabId:lease.tabId,token:lease.token,pointViewport:lease.pointViewport};}
+function publicPointLease(lease){return {tabId:lease.tabId,token:lease.token,pointViewport:lease.pointViewport,attached:!!lease.attached};}
 async function destroyPointLease(lease){
   if(lease.cleanupPromise)return lease.cleanupPromise;
   lease.releasing=true;
@@ -300,7 +300,7 @@ async function preparePointCapture(tabId){
   pointCaptureLeases.set(tabId,lease);
   lease.ready=(async()=>{
     await chrome.storage.session.set({[pointCaptureKey(tabId)]:publicPointLease(lease)});
-    await chrome.debugger.attach({tabId},'1.3');lease.attached=true;
+    if(!mobileDeviceDebuggerTabs.has(tabId)){await chrome.debugger.attach({tabId},'1.3');lease.attached=true;}
     const check=()=>{if(lease.cancelled||pointCaptureLeases.get(tabId)!==lease)throw new Error('Position recording was cancelled.');};
     check();lease.pointViewport=await waitForStablePointViewport(tabId,null,check);check();
     const current=await chrome.tabs.get(tabId);check();
@@ -330,7 +330,7 @@ async function releasePointCapture(reference){
   task.promise=(async()=>{
     const key=pointCaptureKey(reference.tabId),saved=(await chrome.storage.session.get(key))[key];
     if(saved?.token!==reference.token||pointCaptureLeases.has(reference.tabId)||sessions.has(reference.tabId)||startingTabs.has(reference.tabId))return;
-    try{await chrome.debugger.detach({tabId:reference.tabId});}catch(_){}
+    if(saved.attached!==false){try{await chrome.debugger.detach({tabId:reference.tabId});}catch(_){}}
     const current=(await chrome.storage.session.get(key))[key];
     if(current?.token===reference.token&&!pointCaptureLeases.has(reference.tabId))await chrome.storage.session.remove(key);
   })();
@@ -1678,6 +1678,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'RESET_MOBILE_DEVICE':{
         if(!isExtensionUiSender(sender))throw new Error('Reset a device profile from the AutoMate popup.');
         if(!Number.isInteger(tabId))throw new Error('Choose a browser tab first.');
+        if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))throw new Error('Finish position recording before resetting the device profile.');
         const own=mobileDeviceDebuggerTabs.has(tabId);
         if(!own&&!sessions.has(tabId))return {ok:true};
         await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:''}).catch(()=>{});
