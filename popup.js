@@ -974,6 +974,7 @@ async function renderUserScripts(selectedId=''){
   for(const item of scripts){const option=new Option(item.name,item.id);select.append(option);}
   if(selectedId&&scripts.some(item=>item.id===selectedId))select.value=selectedId;
   activeUserScriptId=select.value||null;$('#scriptDelete').disabled=!activeUserScriptId;
+  $('#scriptExport').disabled=scripts.length===0;
   return scripts;
 }
 function loadUserScript(item){
@@ -998,6 +999,56 @@ $('#scriptSave').addEventListener('click',async()=>{
   if(index>=0)scripts[index]=item;else scripts.push(item);
   await chrome.storage.local.set({[USER_SCRIPTS_KEY]:scripts});
   await renderUserScripts(id);setScriptOutput('Saved "'+item.name+'".','Saved');
+});
+// Import/export the complete user script library as portable JSON.
+function normalizeImportedScript(item,index=0){
+  if(typeof item==='string')return {id:'import-'+Date.now().toString(36)+'-'+index,name:'Imported script '+(index+1),code:item,updatedAt:Date.now()};
+  if(!item||typeof item!=='object')return null;
+  const code=typeof item.code==='string'?item.code:(typeof item.content==='string'?item.content:null);
+  if(code===null||!code.trim())return null;
+  const name=String(item.name||item.title||('Imported script '+(index+1))).trim().slice(0,80)||('Imported script '+(index+1));
+  return {id:typeof item.id==='string'&&item.id?item.id:('import-'+Date.now().toString(36)+'-'+index+'-'+Math.random().toString(36).slice(2,6)),name,code,updatedAt:Date.now()};
+}
+$('#scriptImport').addEventListener('click',()=>$('#scriptImportFile').click());
+$('#scriptImportFile').addEventListener('change',async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{
+    const source=await file.text();
+    let imported=[];
+    if(/\\.json$/i.test(file.name)){
+      const parsed=JSON.parse(source);
+      const entries=Array.isArray(parsed)?parsed:(Array.isArray(parsed.scripts)?parsed.scripts:[parsed]);
+      imported=entries.map(normalizeImportedScript).filter(Boolean);
+    }else{
+      const item=normalizeImportedScript({name:file.name.replace(/\\.(m?js|txt)$/i,''),code:source});
+      if(item)imported=[item];
+    }
+    if(!imported.length)throw new Error('No valid scripts were found in this file.');
+    const existing=await readUserScripts(),byId=new Map(existing.map(item=>[item.id,item]));
+    let added=0,updated=0;
+    for(const item of imported){
+      const duplicate=[...byId.values()].find(old=>old.id===item.id||old.name.toLowerCase()===item.name.toLowerCase());
+      if(duplicate){item.id=duplicate.id;byId.set(item.id,item);updated++;}
+      else{byId.set(item.id,item);added++;}
+    }
+    const merged=[...byId.values()];
+    await chrome.storage.local.set({[USER_SCRIPTS_KEY]:merged});
+    await renderUserScripts(imported[0].id);loadUserScript(imported[0]);
+    setScriptOutput('Imported '+imported.length+' script(s): '+added+' added, '+updated+' replaced.','Imported');
+  }catch(error){setScriptOutput('Import failed: '+(error?.message||String(error)),'Import error');}
+  finally{event.target.value='';}
+});
+$('#scriptExport').addEventListener('click',async()=>{
+  try{
+    const scripts=await readUserScripts();
+    if(!scripts.length){setScriptOutput('There are no saved scripts to export.','Nothing to export');return;}
+    const payload={format:'AutoMate user scripts',version:1,exportedAt:new Date().toISOString(),scripts};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob),anchor=document.createElement('a');
+    anchor.href=url;anchor.download='automate-scripts-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setScriptOutput('Exported '+scripts.length+' saved script(s) to a JSON file.','Exported');
+  }catch(error){setScriptOutput('Export failed: '+(error?.message||String(error)),'Export error');}
 });
 $('#scriptDelete').addEventListener('click',async()=>{
   if(!activeUserScriptId)return;
