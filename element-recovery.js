@@ -39,7 +39,7 @@
     const normalize=value=>clean(value,200).normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
     function sensitive(el) {
       for(let node=el;node instanceof Element;node=parentOf(node)){
-        if(node.hasAttribute('data-private')||node.hasAttribute('data-sensitive')||node.matches('[data-autotabclicker-recorder],[data-autotabclicker-recovery-preview]'))return true;
+        if(node.hasAttribute('data-private')||node.hasAttribute('data-sensitive')||node.matches('[data-automate-recorder],[data-automate-recovery-preview]'))return true;
         if(node.localName==='input'&&['password','file','hidden'].includes(node.type))return true;
         if(/(?:^|\s)(?:cc-[^\s]+|one-time-code|current-password|new-password)(?:\s|$)/i.test(node.getAttribute('autocomplete')||''))return true;
         if(['input','textarea'].includes(node.localName)){
@@ -226,7 +226,7 @@
       if(matches.length!==1)return {ok:false,code:'PREVIEW_UNAVAILABLE',reason:'The proposed element is missing or no longer unique.'};
       const el=matches[0];if(!eligibility(el))return {ok:false,code:'PREVIEW_BLOCKED',reason:'The proposed element is hidden, disabled, covered or sensitive.'};
       el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-      const host=document.createElement('div');host.id='autotabclicker-recovery-preview';host.setAttribute('data-autotabclicker-recovery-preview','');
+      const host=document.createElement('div');host.id='automate-recovery-preview';host.setAttribute('data-automate-recovery-preview','');
       Object.assign(host.style,{position:'fixed',inset:'0',zIndex:'2147483646',pointerEvents:'none'});
       const shadow=host.attachShadow({mode:'open'}),box=document.createElement('div'),label=document.createElement('div');
       Object.assign(box.style,{position:'fixed',border:'3px solid #1764e8',borderRadius:'6px',background:'rgba(23,100,232,.10)',boxSizing:'border-box'});
