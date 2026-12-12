@@ -7,7 +7,7 @@ const clone=value=>structuredClone(value);
 const schema=globalThis.AutoTabWorkflowSchema;
 const state={view:'overview',data:{workflows:[],templates:[],runs:[],active:[],settings:{},tabs:[]},draft:null,dirty:false,detail:'builder',selectedRun:null,selectedStep:null,category:'All',templateSearch:'',templateSource:'all',workflowSearch:'',historySearch:'',editingTemplate:null,templateKind:'workflow',multiTabIds:[],busy:false,loading:false,dialog:null,images:new Map(),runDetails:new Map(),polling:false};
 let noticeTimer,theme='light';
-const tabId=()=>{const id=Number($('#targetTab').value);if(!Number.isInteger(id)||id<1)throw new Error('Choose a target tab. Open automate on that webpage first, then open Automation Hub.');return id;};
+const tabId=()=>{const id=Number($('#targetTab').value);if(!Number.isInteger(id)||id<1)throw new Error('Choose a target tab. Open AutoMate on that webpage first, then open Automation Hub.');return id;};
 const readTabId=()=>{try{return tabId();}catch(_){return null;}};
 const uid=prefix=>prefix+'-'+crypto.randomUUID();
 const idOf=run=>run?.id||run?.runId||'';
@@ -497,14 +497,14 @@ async function handleAction(action,id,element){
   case 'template-edit':{const template=availableTemplates().find(item=>item.id===id);if(template?.readOnly)throw new Error('Built-in templates are read-only. Use Template to create a copy.');state.draft=newWorkflow(clone(template.config),template.name);state.draft.description=template.description||'';state.editingTemplate=id;state.dirty=false;state.view='workflow';state.detail='builder';state.selectedRun=null;render();return;}
   case 'template-duplicate':{const template=availableTemplates().find(item=>item.id===id);metadataDialog('Duplicate template',{...template,name:template.name+' copy'},'template-duplicate',id);return;}
   case 'template-delete':if(await confirmAction('Delete template?','This removes the custom template. Saved workflows remain.','Delete template',true)){await request('TEMPLATE_DELETE',{id});await refresh();announce('Template deleted.');}return;
-  case 'template-export':{const result=await request('TEMPLATE_EXPORT',{id});downloadJSON(result.data||result.template,'automate-template-'+id+'.json');return;}
-  case 'template-import':state.dialog={kind:'import'};openDialog('Import workflow template',`<p>Choose a JSON template exported from automate, or paste its contents. Imported templates cannot contain executable scripts.</p><div class="button-row">${button('Choose JSON file','import-file')}</div><textarea id="templateImportText" class="code-editor import-area spaced" aria-label="Template JSON" maxlength="262144" placeholder="Paste exported template JSON…"></textarea><div class="dialog-actions">${button('Cancel','dialog-close')}${button('Import template','import-paste','','primary')}</div>`,'LOCAL JSON IMPORT');return;
+  case 'template-export':{const result=await request('TEMPLATE_EXPORT',{id});downloadJSON(result.data||result.template,'AutoMate-template-'+id+'.json');return;}
+  case 'template-import':state.dialog={kind:'import'};openDialog('Import workflow template',`<p>Choose a JSON template exported from AutoMate, or paste its contents. Imported templates cannot contain executable scripts.</p><div class="button-row">${button('Choose JSON file','import-file')}</div><textarea id="templateImportText" class="code-editor import-area spaced" aria-label="Template JSON" maxlength="262144" placeholder="Paste exported template JSON…"></textarea><div class="dialog-actions">${button('Cancel','dialog-close')}${button('Import template','import-paste','','primary')}</div>`,'LOCAL JSON IMPORT');return;
   case 'import-file':$('#templateImportFile').click();return;
   case 'import-paste':await importTemplateText($('#templateImportText').value);return;
   case 'history-open':await openRun(id);return;
   case 'history-delete':if(await confirmAction('Delete run?','The run timeline and its retained screenshots will be deleted.','Delete run',true)){await request('HISTORY_DELETE',{id});state.images.clear();state.runDetails.delete(id);if(state.selectedRun===id){state.selectedRun=null;state.view='history';}await refresh();announce('Run and associated screenshots deleted.');}return;
   case 'history-clear':if(await confirmAction('Delete diagnostic history?','All retained runs and screenshot checkpoints will be deleted from this browser. Saved workflows and templates are kept.','Delete all history',true)){await request('HISTORY_DELETE',{all:true});state.images.clear();state.runDetails.clear();state.selectedRun=null;await refresh();announce('Diagnostic history deleted.');}return;
-  case 'diagnostics-export':{const result=await request('DIAGNOSTICS_EXPORT',{id});downloadJSON(result.report||result.data,'automate-run-'+id+'.json');return;}
+  case 'diagnostics-export':{const result=await request('DIAGNOSTICS_EXPORT',{id});downloadJSON(result.report||result.data,'AutoMate-run-'+id+'.json');return;}
   case 'timeline-select':state.selectedStep=id;render();return;
   case 'run-control':await controlRun(id);return;
   case 'recovery-preview':await controlRun('preview',id);announce('Proposed element highlighted temporarily in the selected tab. No action was executed.');return;
