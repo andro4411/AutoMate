@@ -295,9 +295,11 @@
     'Device profile':'Профиль устройства',
     'Desktop / Default':'Компьютер / По умолчанию',
     'Select a mobile device…':'Выберите мобильное устройство…',
-    'Apply to this tab':'Применить к этой вкладке',
+    'Apply to this tab':'Применить ко всем вкладкам',
+    'Apply to all tabs':'Применить ко всем вкладкам',
+    'Reset all tabs':'Сбросить во всех вкладках',
     'Reset':'Сбросить',
-    'Changes affect only the current tab. Reload the page after applying.':'Изменения действуют только на текущую вкладку. После применения перезагрузите страницу.'
+    'Changes apply to all tabs. Reload already-open pages after applying.':'Изменения применяются ко всем вкладкам. Уже открытые страницы перезагрузите вручную.'
   });
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
   let language = 'en';
