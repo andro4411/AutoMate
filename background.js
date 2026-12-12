@@ -253,11 +253,11 @@ function getStatus(tabId) {
 function cdp(tabId, method, params) { return chrome.debugger.sendCommand({tabId},method,params); }
 async function applyMobileDeviceToTab(tabId,p){
   const tab=await chrome.tabs.get(tabId);
-  if(!/^https?:\\/\\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
+  if(!/^https?:\/\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'position-capture'};
   const browser=String(p.browser||''),version=String(p.version||''),platform=String(p.platform||''),type=String(p.type||'desktop');
   if(!['chrome','edge','firefox','safari','opera','brave','vivaldi'].includes(browser)||
-    !/^\\d{1,3}(?:\\.\\d{1,3}){0,2}$/.test(version)||
+    !/^\d{1,3}(?:\.\d{1,3}){0,2}$/.test(version)||
     !['windows','mac','linux','android','ios'].includes(platform)||
     !['desktop','mobile','tablet'].includes(type))throw new Error('Invalid device or browser profile.');
   if(type!=='desktop'&&(!Number.isFinite(Number(p.width))||!Number.isFinite(Number(p.height))||!Number.isFinite(Number(p.dpr))||Number(p.width)<320||Number(p.width)>1600||Number(p.height)<480||Number(p.height)>2400||Number(p.dpr)<1||Number(p.dpr)>4||typeof p.model!=='string'||!p.model))
