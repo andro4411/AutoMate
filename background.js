@@ -1824,6 +1824,7 @@ async function executeUserScriptJob(tabId){
       finally{if(window.__autoMateUserScriptRunner?.controller===controller)delete window.__autoMateUserScriptRunner;}
     }});
     const value=injected?.[0]?.result;if(!value)throw new Error('The page did not return a script result.');
+    const latestJob=await readUserScriptJob(tabId);if(!latestJob||latestJob.status!=='running')return;
     job.logs=[...(job.logs||[]),...(value.logs||[])].slice(-5000);
     if(!value.ok){job.status='error';job.error=String(value.error||'Script failed.');job.output=[...job.logs,job.error].join('\n');job.updatedAt=Date.now();await publishUserScriptJob(tabId,job);return;}
     const directive=value.result;
