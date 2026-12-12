@@ -603,6 +603,25 @@
   "Waits for one visible, enabled matching element, then clicks its current position. Stop cancels waiting.": "Ожидает появления одного видимого и активного подходящего элемента, затем нажимает на его текущее положение. Кнопка «Стоп» отменяет ожидание.",
   "Recorded with the debugging bar ready. Record again after resizing or zooming.": "Записано при подготовленной панели отладки. Повторите запись после изменения размера окна или масштаба."
 });
+  Object.assign(translations, {
+  "+ Click": "+ Клик",
+  "+ Detect": "+ Обнаружить",
+  "+ Key press": "+ Нажатие клавиши",
+  "+ Text": "+ Текст",
+  "+ Scroll": "+ Прокрутка",
+  "+ Wait": "+ Ожидание",
+  "+ Wait until": "+ Ожидать до",
+  "10 ms": "10 мс",
+  "50 ms": "50 мс",
+  "100 ms": "100 мс",
+  "300 ms": "300 мс",
+  "1 s": "1 с",
+  "3.3 / s": "3,3 / с",
+  "Open window every": "Интервал открытия окна",
+  "Keep active for": "Время активности окна",
+  "Start cycle": "Запустить цикл",
+  "Update cycle": "Обновить цикл"
+});
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
   let language = 'en';
   const originalText = new WeakMap(), lastText = new WeakMap(), originalAttrs = new WeakMap(), lastAttrs = new WeakMap();
