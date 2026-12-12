@@ -1,10 +1,10 @@
-/* AutoTabClicker.com v1.8: stores last *real* pointer position in this tab.
+/* automate.com v1.8: stores last *real* pointer position in this tab.
    This file is injected via chrome.scripting.executeScript(world: 'MAIN').
    No global desktop cursor access, no polling messages, no network requests. */
 (() => {
   'use strict';
-  const KEY = '__autoTabClickerCursorV18';
-  const MESSAGE = '__autoTabClickerCursorMessageV18';
+  const KEY = '__automateCursorV18';
+  const MESSAGE = '__automateCursorMessageV18';
   const existing = window[KEY];
   if (existing && typeof existing.cleanup === 'function') existing.cleanup();
 
