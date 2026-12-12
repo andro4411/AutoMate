@@ -539,3 +539,22 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 
 /* Agent language picker shares the device selector appearance. */
 #agentLanguagePicker { position:relative; width:100%; min-width:0; }
+
+
+/* User JavaScript runner */
+.script-runner-card { display:flex; flex-direction:column; gap:10px; }
+.script-manager-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+.script-name-field,.script-saved-field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.script-name-field label,.script-saved-field label,.script-editor-label { font-size:10px; font-weight:650; color:var(--muted); }
+.script-name-field input,.script-saved-field select { width:100%; min-width:0; min-height:34px; padding:7px 9px; background:var(--surface-soft); border:1px solid var(--line-strong); border-radius:7px; font-size:11px; }
+.script-editor { display:block; width:100%; min-height:230px; resize:vertical; padding:12px; border:1px solid var(--line-strong); border-radius:9px; background:var(--surface-soft); color:var(--text); font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; tab-size:2; white-space:pre; }
+.script-editor:focus { outline:2px solid var(--focus); outline-offset:1px; }
+.script-runner-hint { margin:0; color:var(--muted); font-size:10px; line-height:1.5; }
+.script-actions { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.script-actions button { min-height:32px; }
+.script-action-spacer { flex:1; }
+.script-output-wrap { border:1px solid var(--line); border-radius:9px; overflow:hidden; background:var(--surface-soft); }
+.script-output-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px solid var(--line); font-size:10px; }
+.script-output-heading span { color:var(--muted); font-weight:500; }
+.script-output { min-height:56px; max-height:150px; overflow:auto; margin:0; padding:10px; color:var(--text); font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width:620px) { .script-manager-row { grid-template-columns:1fr; } .script-action-spacer { display:none; } }
