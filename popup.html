@@ -237,7 +237,7 @@
     </div>
     <label class="script-editor-label" for="userScriptCode">JavaScript code</label>
     <textarea id="userScriptCode" class="script-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="scriptRunnerHint" placeholder="// Example: find a button and click it\nconst button = automate.find('button');\nif (button) {\n  automate.log('Clicking:', button.textContent);\n  automate.click(button);\n}"></textarea>
-    <p class="script-runner-hint" id="scriptRunnerHint">Available helper: automate.find(), automate.click(), automate.type(), automate.wait(), automate.scroll(), automate.log() and automate.signal. Use automate.signal.aborted to check whether Stop was requested.</p>
+    <p class="script-runner-hint" id="scriptRunnerHint">Available helpers: automate.state, automate.find(), automate.findAll(), automate.click(), automate.type(), automate.wait(), automate.scroll(), automate.log() and automate.signal. Return automate.navigate(url, state) to continue the script after a page navigation.</p>
     <div class="script-actions">
       <button type="button" class="settings-theme-option" id="scriptNew">New</button>
       <button type="button" class="settings-quiet-button" id="scriptSave">Save script</button>
