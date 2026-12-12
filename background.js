@@ -844,42 +844,54 @@ async function updateClickTargetMarker(tabId,click,status='stopped',create=false
     await chrome.scripting.executeScript({
       target:{tabId},world:'MAIN',
       func:spec=>{
-        const api=window.__autoMateTargetMarkerV1;
-        if(api){
-          api.updateSpec?.(spec);
-          api.setStatus?.(spec.status);
-          return;
-        }
-        if(!spec.create)return;
-        try{
-          const ring=document.createElement('div'),center=document.createElement('span');
+        let ring=document.querySelector('[data-automate-target-marker]');
+        if(!ring&&!spec.create)return;
+        if(!ring){
+          ring=document.createElement('div');const center=document.createElement('span');
           ring.setAttribute('data-automate-target-marker','');ring.setAttribute('aria-hidden','true');
-          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:46px!important;height:46px!important;box-sizing:border-box!important;border:5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 3px #111,0 0 0 6px #fff,0 3px 18px #000!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;z-index:2147483647!important;display:block!important;';
-          center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:10px!important;height:10px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:2px solid #fff!important;box-shadow:0 0 0 2px #111!important;';
+          ring.style.cssText='position:fixed!important;left:0!important;top:0!important;width:23px!important;height:23px!important;box-sizing:border-box!important;border:2.5px solid #ff1744!important;border-radius:50%!important;background:rgba(255,23,68,.22)!important;box-shadow:0 0 0 1.5px #111,0 0 0 3px #fff,0 2px 9px #000!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;cursor:grab!important;touch-action:none!important;z-index:2147483647!important;display:block!important;';
+          center.style.cssText='position:absolute!important;left:50%!important;top:50%!important;width:5px!important;height:5px!important;box-sizing:border-box!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;background:#ff1744!important;border:1px solid #fff!important;box-shadow:0 0 0 1px #111!important;';
           ring.append(center);document.documentElement.append(ring);
-          let current={...spec},observer=null;
-          const resolveElement=()=>{
-            try{const parts=String(current.selector||'').split(/\\s*>>>\\s*/);let root=document,el=null;
-              for(let i=0;i<parts.length;i++){el=root.querySelector(parts[i]);if(!el)return null;if(i<parts.length-1){root=el.shadowRoot;if(!root)return null;}}
-              return el;
-            }catch(_){return null;}
-          };
-          const update=()=>{
-            let x=current.x,y=current.y;
-            if(current.target==='element'){const el=resolveElement();if(!el?.isConnected){ring.style.display='none';return;}
-              const r=el.getBoundingClientRect();if(!r.width||!r.height){ring.style.display='none';return;}x=r.left+r.width/2;y=r.top+r.height/2;}
-            if(!Number.isFinite(x)||!Number.isFinite(y)){ring.style.display='none';return;}
-            ring.style.left=x+'px';ring.style.top=y+'px';ring.style.display='block';
-          };
-          const setStatus=value=>{const color=value==='running'?'#00c853':'#ff1744';ring.style.setProperty('border-color',color,'important');center.style.setProperty('background',color,'important');};
-          const cleanup=()=>{observer?.disconnect();document.removeEventListener('scroll',update,true);window.removeEventListener('resize',update);ring.remove();if(window.__autoMateTargetMarkerV1?.cleanup===cleanup)delete window.__autoMateTargetMarkerV1;};
-          observer=new MutationObserver(records=>{if(records.some(record=>record.target!==ring&&!ring.contains(record.target)))update();});observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true});
-          document.addEventListener('scroll',update,true);window.addEventListener('resize',update);
-          window.__autoMateTargetMarkerV1={setStatus,update,cleanup,updateSpec(next){current={...next};update();}};
-          setStatus(spec.status);update();
-        }catch(_){}
+        }
+        if(spec.target==='element'){
+          try{const parts=String(spec.selector||'').split(/\\s*>>>\\s*/);let root=document,el=null;
+            for(let i=0;i<parts.length;i++){el=root.querySelector(parts[i]);if(!el)break;if(i<parts.length-1){root=el.shadowRoot;if(!root){el=null;break;}}}
+            if(el){const r=el.getBoundingClientRect();spec.x=r.left+r.width/2;spec.y=r.top+r.height/2;}
+          }catch(_){}
+        }
+        if(Number.isFinite(spec.x)&&Number.isFinite(spec.y)){ring.style.left=spec.x+'px';ring.style.top=spec.y+'px';}
+        const color=spec.status==='running'?'#00c853':'#ff1744';
+        ring.style.setProperty('border-color',color,'important');
+        const center=ring.firstElementChild;if(center)center.style.setProperty('background',color,'important');
       },
       args:[{target:click.target,x:click.x,y:click.y,selector:click.selector||'',status,create}]
+    });
+    await chrome.scripting.executeScript({
+      target:{tabId},world:'ISOLATED',
+      func:()=>{
+        const ring=document.querySelector('[data-automate-target-marker]');
+        if(!ring||ring.dataset.automateDragBound==='1')return;
+        ring.dataset.automateDragBound='1';
+        let pointerId=null,moved=false,x=0,y=0;
+        ring.addEventListener('pointerdown',event=>{
+          if(!event.isTrusted||event.button!==0)return;
+          pointerId=event.pointerId;moved=false;ring.style.cursor='grabbing';
+          try{ring.setPointerCapture(event.pointerId);}catch(_){}
+          event.preventDefault();event.stopPropagation();
+        });
+        ring.addEventListener('pointermove',event=>{
+          if(pointerId!==event.pointerId)return;
+          moved=true;x=Math.round(event.clientX);y=Math.round(event.clientY);
+          ring.style.left=x+'px';ring.style.top=y+'px';event.preventDefault();event.stopPropagation();
+        });
+        const finish=event=>{
+          if(pointerId!==event.pointerId)return;
+          pointerId=null;ring.style.cursor='grab';
+          if(moved)chrome.runtime.sendMessage({type:'TARGET_MARKER_MOVE',x,y,width:innerWidth,height:innerHeight},()=>void chrome.runtime.lastError);
+          event.preventDefault();event.stopPropagation();
+        };
+        ring.addEventListener('pointerup',finish);ring.addEventListener('pointercancel',finish);
+      }
     });
   }catch(_){}
 }
@@ -1129,15 +1141,15 @@ async function startAutomation(tabId,raw) {
         // Try every frame for embedded games. A third-party frame may deny
         // injection even though the top-level page is permitted: fall back to
         // top-level tracking rather than blocking Follow cursor completely.
+        await chrome.scripting.executeScript({
+          target:{tabId}, files:['cursor-tracker.js'], world:'MAIN'
+        });
+        // Keep top-level tracking active even if an embedded frame blocks allFrames injection.
         try {
           await chrome.scripting.executeScript({
             target:{tabId,allFrames:true}, files:['cursor-tracker.js'], world:'MAIN'
           });
-        } catch (_) {
-          await chrome.scripting.executeScript({
-            target:{tabId}, files:['cursor-tracker.js'], world:'MAIN'
-          });
-        }
+        } catch (_) { /* The top-frame tracker above remains active. */ }
       } catch (e) {
         throw new Error('Follow cursor needs access to this page: '+(e.message||String(e)));
       }
@@ -1233,7 +1245,7 @@ async function beginPicker(tabId,sequenceStepId=null,target='element') {
     await chrome.storage.session.set({pendingPicker:selected});check();
     if(selected.target==='point'){selected.captureLease=await preparePointCapture(tabId);selected.preparing=false;check();await chrome.storage.session.set({pendingPicker:selected});}
     check();
-    await chrome.scripting.executeScript({target:{tabId},func:request=>{window.__autoTabClickerPickerRequest=request;},args:[{requestId:selected.requestId,target:selected.target}]});
+    await chrome.scripting.executeScript({target:{tabId},func:request=>{window.__autoTabClickerPickerRequest=request;},args:[{requestId:selected.requestId,target:selected.target,sequenceStepId:selected.sequenceStepId}]});
     check();
     await chrome.scripting.executeScript({target:{tabId},files:['element-recovery.js','picker.js']});check();
     pickerExpiryTimer=setTimeout(()=>{void cancelPendingPicker(selected).catch(()=>{});},300000);
@@ -1427,6 +1439,26 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       }
       case 'PICK':return await beginPicker(tabId,message.sequenceStepId,message.target);
       case 'PICK_RESULT':return await picked(message,sender);
+      case 'TARGET_MARKER_MOVE':{
+        if(sender.id!==chrome.runtime.id||!sender.tab||sender.frameId!==0)throw new Error('Invalid target marker sender.');
+        const id=sender.tab.id,x=safeInt(message.x,0,0,99999),y=safeInt(message.y,0,0,99999);
+        const width=safeInt(message.width,1,1,99999),height=safeInt(message.height,1,1,99999);
+        if(x>=width||y>=height)throw new Error('The new marker position is outside the page.');
+        const c=await readTabConfig(id);
+        let target=c.click;
+        if(typeof message.sequenceStepId==='string'){
+          const step=c.sequence.steps.find(item=>item.id===message.sequenceStepId&&item.type==='click');
+          if(!step)throw new Error('The selected sequence click no longer exists.');
+          target=step.click;
+        }
+        target.target='point';target.x=x;target.y=y;target.selector='';target.pickedTabId=id;
+        target.pointViewport={width,height};target.label='X: '+x+', Y: '+y;target.fingerprint=null;
+        if(!message.sequenceStepId)c.mode='click';
+        await saveTabConfig(id,c);
+        const session=sessions.get(id);
+        if(session&&!message.sequenceStepId)session.config.click={...target};
+        return {ok:true,x,y};
+      }
       case 'SAVE_TAB':{
         if((await actionRecorder.status(tabId)).active)throw new Error('Stop recording before editing this sequence.');
         return {saved:await saveTabConfig(tabId,message.config),ok:true};
