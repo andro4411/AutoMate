@@ -118,7 +118,7 @@
       if(target&&!single)return output(false,matches.length?'AMBIGUOUS_CONDITION':'TARGET_MISSING','The stable-DOM condition requires one target.',b);
       const root=single||document.body||document.documentElement;
       if(!root||sensitive(root))return output(false,'SENSITIVE_TARGET','This page section cannot be inspected.',b,{fatal:true});
-      const signature=structural(root),duration=Math.max(100,Math.min(600000,Number(expected)||500));
+      const signature=structural(root),duration=Math.max(10,Math.min(600000,Number(expected)||500));
       next=b?.signature===signature?b:{signature,stableSince:now};passed=now-next.stableSince>=duration;
       reason=passed?'The page section has remained stable.':'Waiting for the page section to remain stable.';break;
      }
