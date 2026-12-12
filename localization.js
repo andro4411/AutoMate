@@ -617,10 +617,6 @@
   "300 ms": "300 мс",
   "1 s": "1 с",
   "3.3 / s": "3,3 / с",
-  "Open window every": "Интервал открытия окна",
-  "Keep active for": "Время активности окна",
-  "Start cycle": "Запустить цикл",
-  "Update cycle": "Обновить цикл"
 });
   Object.assign(translations, {
   "AutoMate Help — Mouse Coordinates & Automation": "AutoMate — справка по координатам мыши и автоматизации",
@@ -857,10 +853,6 @@
   Object.assign(translations, {
   "Apply to this tab": "Применить к этой вкладке"
 });
-  delete translations['Open window every'];
-  delete translations['Keep active for'];
-  delete translations['Start cycle'];
-  delete translations['Update cycle'];
   Object.assign(translations, {
   "URL glob pattern": "Шаблон URL (glob)",
   "This removes the local image and its diagnostic record.": "Это удалит локальное изображение и связанную с ним диагностическую запись.",
