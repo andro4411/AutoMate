@@ -26,7 +26,7 @@
   "commands": {
     "toggle-automation": {
       "suggested_key": {
-        "default": "Alt+Shift+S"
+        "default": "Alt+A"
       },
       "description": "Start or stop the selected tab automation"
     },
