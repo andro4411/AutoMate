@@ -1,4 +1,4 @@
-/* AutoTabClicker.com: independent MV3 automation sessions, one per browser tab. */
+/* automate.com: independent MV3 automation sessions, one per browser tab. */
 'use strict';
 importScripts('smart-elements.js','recording-engine.js','workflow-schema.js','workflow-conditions.js',
   'capabilities.js','workflow-templates.js','hub-store.js','checkpoint-service.js','element-recovery.js','workflow-engine.js');
@@ -37,7 +37,7 @@ let keyCaptureGraceUntil=0;
 // A live popup port suppresses browser-level Start shortcuts during key capture.
 // Content scripts and other extensions cannot reserve this capture channel.
 chrome.runtime.onConnect?.addListener(port=>{
-  if(port?.name!=='autotabclicker-key-capture' || !chrome.runtime.id ||
+  if(port?.name!=='automate-key-capture' || !chrome.runtime.id ||
     port.sender?.id!==chrome.runtime.id || port.sender?.tab ||
     typeof port.onDisconnect?.addListener!=='function')return;
   keyCapturePorts.add(port);
@@ -632,7 +632,7 @@ async function resolvePoint(s,owner=null) {
     // CDP only targets this tab. Tracker uses mouse/pointer movement in that
     // tab's page (including embedded frames), never the system-wide pointer.
     const result = await cdp(s.tabId, 'Runtime.evaluate', {
-      expression: '(() => { const p=window.__autoTabClickerCursorV18?.last; return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? {x:p.x,y:p.y} : null; })()',
+      expression: '(() => { const p=window.__automateCursorV18?.last; return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? {x:p.x,y:p.y} : null; })()',
       returnByValue:true,
     });
     const point = result?.result?.value;
@@ -670,7 +670,7 @@ async function resolvePoint(s,owner=null) {
     const normalize=value=>clean(value,200).normalize('NFKC').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim();
     function sensitive(el) {
       for(let node=el;node instanceof Element;node=parentOf(node)){
-        if(node.hasAttribute('data-private')||node.hasAttribute('data-sensitive')||node.matches('[data-autotabclicker-recorder],[data-autotabclicker-recovery-preview]'))return true;
+        if(node.hasAttribute('data-private')||node.hasAttribute('data-sensitive')||node.matches('[data-automate-recorder],[data-automate-recovery-preview]'))return true;
         if(node.localName==='input'&&['password','file','hidden'].includes(node.type))return true;
         if(/(?:^|\\s)(?:cc-[^\\s]+|one-time-code|current-password|new-password)(?:\\s|$)/i.test(node.getAttribute('autocomplete')||''))return true;
         if(['input','textarea'].includes(node.localName)){
@@ -857,7 +857,7 @@ async function resolvePoint(s,owner=null) {
       if(matches.length!==1)return {ok:false,code:'PREVIEW_UNAVAILABLE',reason:'The proposed element is missing or no longer unique.'};
       const el=matches[0];if(!eligibility(el))return {ok:false,code:'PREVIEW_BLOCKED',reason:'The proposed element is hidden, disabled, covered or sensitive.'};
       el.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
-      const host=document.createElement('div');host.id='autotabclicker-recovery-preview';host.setAttribute('data-autotabclicker-recovery-preview','');
+      const host=document.createElement('div');host.id='automate-recovery-preview';host.setAttribute('data-automate-recovery-preview','');
       Object.assign(host.style,{position:'fixed',inset:'0',zIndex:'2147483646',pointerEvents:'none'});
       const shadow=host.attachShadow({mode:'open'}),box=document.createElement('div'),label=document.createElement('div');
       Object.assign(box.style,{position:'fixed',border:'3px solid #1764e8',borderRadius:'6px',background:'rgba(23,100,232,.10)',boxSizing:'border-box'});
@@ -1019,7 +1019,7 @@ function nextScrollInterval(c) {
 async function scrollWheel(s) {
   const c=s.config.scroll;
   const result=await cdp(s.tabId,'Runtime.evaluate',{
-    expression:'(() => ({width:Math.max(1,innerWidth),height:Math.max(1,innerHeight),pointer:window.__autoTabClickerCursorV18?.last||null}))()',
+    expression:'(() => ({width:Math.max(1,innerWidth),height:Math.max(1,innerHeight),pointer:window.__automateCursorV18?.last||null}))()',
     returnByValue:true
   });
   const v=result?.result?.value;
@@ -1045,7 +1045,7 @@ const smoothProfiles={
 };
 async function smoothScrollMetrics(s){
   const result=await cdp(s.tabId,'Runtime.evaluate',{
-    expression:`(() => { const width=Math.max(innerWidth,1),height=Math.max(innerHeight,1),p=${s.config.scroll.target==='cursor'?'window.__autoTabClickerCursorV18?.last':'null'}; const x=p&&Number.isFinite(p.x)?Math.min(Math.max(1,p.x),Math.max(1,width-1)):width/2; const y=p&&Number.isFinite(p.y)?Math.min(Math.max(1,p.y),Math.max(1,height-1)):height/2; let el=document.elementFromPoint(x,y); while(el?.shadowRoot){const child=el.shadowRoot.elementFromPoint(x,y);if(!child||child===el)break;el=child;} let scroller=null; for(let node=el;node;){const style=getComputedStyle(node);if(node.scrollHeight>node.clientHeight+2&&/(auto|scroll|overlay)/.test(style.overflowY)){scroller=node;break;}const root=node.getRootNode?.();node=node.parentElement||(root instanceof ShadowRoot?root.host:null);} const root=document.scrollingElement||document.documentElement,target=scroller||root; return {width,height,x,y,yPosition:target.scrollTop,max:Math.max(0,target.scrollHeight-target.clientHeight)}; })()`,
+    expression:`(() => { const width=Math.max(innerWidth,1),height=Math.max(innerHeight,1),p=${s.config.scroll.target==='cursor'?'window.__automateCursorV18?.last':'null'}; const x=p&&Number.isFinite(p.x)?Math.min(Math.max(1,p.x),Math.max(1,width-1)):width/2; const y=p&&Number.isFinite(p.y)?Math.min(Math.max(1,p.y),Math.max(1,height-1)):height/2; let el=document.elementFromPoint(x,y); while(el?.shadowRoot){const child=el.shadowRoot.elementFromPoint(x,y);if(!child||child===el)break;el=child;} let scroller=null; for(let node=el;node;){const style=getComputedStyle(node);if(node.scrollHeight>node.clientHeight+2&&/(auto|scroll|overlay)/.test(style.overflowY)){scroller=node;break;}const root=node.getRootNode?.();node=node.parentElement||(root instanceof ShadowRoot?root.host:null);} const root=document.scrollingElement||document.documentElement,target=scroller||root; return {width,height,x,y,yPosition:target.scrollTop,max:Math.max(0,target.scrollHeight-target.clientHeight)}; })()`,
     returnByValue:true
   });
   const v=result?.result?.value;
@@ -1307,7 +1307,7 @@ async function removeClickTargetMarker(tabId) {
 async function cleanupCursorTracker(tabId) {
   try {
     await chrome.scripting.executeScript({target:{tabId,allFrames:true},world:'MAIN',
-      func:()=>window.__autoTabClickerCursorV18?.cleanup?.()});
+      func:()=>window.__automateCursorV18?.cleanup?.()});
   } catch (_) {} // Navigation or a removed frame may have revoked page access.
 }
 async function injectCursorTracker(tabId) {
@@ -1633,7 +1633,7 @@ async function cancelPendingPicker(selected=null){
   if(saved?.requestId===selected.requestId)await chrome.storage.session.remove('pendingPicker');
   try{
     await chrome.scripting.executeScript({target:{tabId:selected.tabId},func:requestId=>{
-      if(!window.__autoTabClickerActivePickerRequest||window.__autoTabClickerActivePickerRequest===requestId)window.__tabPilotCancelPicker?.();
+      if(!window.__automateActivePickerRequest||window.__automateActivePickerRequest===requestId)window.__tabPilotCancelPicker?.();
     },args:[selected.requestId]});
   }catch(_){}
   const lease=selected.captureLease||(selected.preparing&&pointCaptureLeases.has(selected.tabId)?publicPointLease(pointCaptureLeases.get(selected.tabId)):null);
@@ -1655,7 +1655,7 @@ async function beginPicker(tabId,sequenceStepId=null,target='element') {
     await chrome.storage.session.set({pendingPicker:selected});check();
     if(selected.target==='point'){selected.captureLease=await preparePointCapture(tabId);selected.preparing=false;check();await chrome.storage.session.set({pendingPicker:selected});}
     check();
-    await chrome.scripting.executeScript({target:{tabId},func:request=>{window.__autoTabClickerPickerRequest=request;},args:[{requestId:selected.requestId,target:selected.target,sequenceStepId:selected.sequenceStepId}]});
+    await chrome.scripting.executeScript({target:{tabId},func:request=>{window.__automatePickerRequest=request;},args:[{requestId:selected.requestId,target:selected.target,sequenceStepId:selected.sequenceStepId}]});
     check();
     await chrome.scripting.executeScript({target:{tabId},files:['element-recovery.js','picker.js']});check();
     pickerExpiryTimer=setTimeout(()=>{void cancelPendingPicker(selected).catch(()=>{});},300000);
@@ -1765,7 +1765,7 @@ async function handleHubMessage(message){
       if([...sessions.values()].some(s=>s.workflowRun&&(message.all||s.runId===message.id)))throw new Error('Stop active workflows before deleting their history.');
       if(message.all)await store.clearHistory();else await store.deleteRun(message.id);return {ok:true};
     }
-    case 'DIAGNOSTICS_EXPORT':{const run=await store.getRun(message.id);if(!run)throw new Error('This run is no longer in local history.');return {ok:true,report:{schemaVersion:1,kind:'autotabclicker-diagnostics',exportedAt:Date.now(),run:AutoTabWorkflowSchema.safeDiagnostic(run)}};}
+    case 'DIAGNOSTICS_EXPORT':{const run=await store.getRun(message.id);if(!run)throw new Error('This run is no longer in local history.');return {ok:true,report:{schemaVersion:1,kind:'automate-diagnostics',exportedAt:Date.now(),run:AutoTabWorkflowSchema.safeDiagnostic(run)}};}
     case 'CHECKPOINT_CAPTURE':{
       const session=sessions.get(tabId);if(!session?.workflowRun||message.runId!==session.runId)throw new Error('Choose an active workflow run before capturing a checkpoint.');
       const currentStep=session.workflowState.currentStep;
