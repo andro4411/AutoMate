@@ -1015,12 +1015,12 @@ $('#scriptImportFile').addEventListener('change',async event=>{
   try{
     const source=await file.text();
     let imported=[];
-    if(/\\.json$/i.test(file.name)){
+    if(/\.json$/i.test(file.name)){
       const parsed=JSON.parse(source);
       const entries=Array.isArray(parsed)?parsed:(Array.isArray(parsed.scripts)?parsed.scripts:[parsed]);
       imported=entries.map(normalizeImportedScript).filter(Boolean);
     }else{
-      const item=normalizeImportedScript({name:file.name.replace(/\\.(m?js|txt)$/i,''),code:source});
+      const item=normalizeImportedScript({name:file.name.replace(/\.(m?js|txt)$/i,''),code:source});
       if(item)imported=[item];
     }
     if(!imported.length)throw new Error('No valid scripts were found in this file.');
