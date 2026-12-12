@@ -1864,7 +1864,6 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
         return {state:await stopAutomation(tabId),...(recording||{})};
       }
       case 'HARD_RESET': {
-        await stopWindowCycle();
         for(const attempt of startAttempts.values())attempt.cancelled=true;
         for (const id of [...sessions.keys()]) await stopAutomation(id);
         await resetGlobalMobileProfileOnOpenTabs();
