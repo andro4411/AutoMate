@@ -261,14 +261,16 @@ async function applyMobileDeviceToTab(tabId,p){
     catch(attachError){try{await cdp(tabId,'Emulation.canEmulate',{});}catch(_){throw attachError;}}
   }
   const isIPad=p.os.startsWith('iPadOS'),isApple=isIPad||p.os.startsWith('iOS');
-  const chromeVersion=/^\d{2,3}$/.test(String(p.chromeVersion||''))?String(p.chromeVersion):'131';
+  const chromeVersion=/^\\d{2,3}$/.test(String(p.chromeVersion||''))?String(p.chromeVersion):'131';
   const platformVersion=p.os.replace(/^Android |^iOS |^iPadOS /,'').replace('_','.');
-  // Keep a desktop-style UA string and wide desktop viewport for every selected device.
-  // The selected phone/tablet identity remains available in User-Agent Client Hints metadata.
-  const ua='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+chromeVersion+'.0.0.0 Safari/537.36';
+  // The selected device is exposed in the actual User-Agent string. Keep a
+  // wide, non-mobile viewport separately so responsive pages use desktop layout.
+  const ua=isApple
+    ? 'Mozilla/5.0 ('+(isIPad?'iPad':'iPhone')+'; CPU '+(isIPad?'OS':'iPhone OS')+' '+platformVersion.replace(/\\./g,'_')+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+platformVersion+' Mobile/15E148 Safari/604.1'
+    : 'Mozilla/5.0 (Linux; Android '+platformVersion+'; '+p.model+') AppleWebKit/537.36 (KHTML, like Gecko) Chrome/'+chromeVersion+'.0.0.0 Mobile Safari/537.36';
   try{
     await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:ua,platform:isApple?(isIPad?'iPad':'iPhone'):'Linux armv8l',acceptLanguage:'en-US,en;q=0.9',userAgentMetadata:{brands:[{brand:'Not_A Brand',version:'99'},{brand:'Chromium',version:chromeVersion},{brand:'Google Chrome',version:chromeVersion}],fullVersionList:[{brand:'Not_A Brand',version:'99.0.0.0'},{brand:'Chromium',version:chromeVersion+'.0.0.0'},{brand:'Google Chrome',version:chromeVersion+'.0.0.0'}],platform:isApple?(isIPad?'iPadOS':'iOS'):'Android',platformVersion,architecture:isApple?'':'arm',model:isApple?(isIPad?'iPad':'iPhone'):p.model,mobile:false,bitness:'64',wow64:false}});
-    // Force desktop layout regardless of the selected device profile.
+    // Keep desktop layout dimensions independently of the mobile User-Agent.
     await cdp(tabId,'Emulation.setDeviceMetricsOverride',{width:1365,height:768,deviceScaleFactor:1,mobile:false,screenWidth:1365,screenHeight:768});
     // Keep real mouse-wheel scrolling available in desktop-layout emulation.
     await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false});
