@@ -436,3 +436,18 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .point-record-icon { font-size:15px; line-height:1; }
 .seq-record-point { min-height:29px; padding:5px 7px; color:var(--accent-ink); background:var(--accent-soft); font-size:10px; white-space:nowrap; }
 .seq-point-hint { margin:0; color:var(--muted); font-size:9.5px; line-height:1.5; }
+
+
+/* AutoMate language picker */
+.language-toggle{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--text);font-size:10.5px;font-weight:650;white-space:nowrap}
+.language-toggle>span:first-child{font-size:15px}.language-chevron{color:var(--muted);font-size:14px;margin-left:1px}
+.language-toggle:hover{border-color:var(--accent);background:var(--accent-soft)}
+.language-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#07132680;backdrop-filter:blur(5px)}
+.language-dialog{width:310px;max-width:100%;padding:18px;border:1px solid var(--line-strong);border-radius:16px;background:var(--surface);box-shadow:0 18px 55px #07132640;color:var(--text)}
+.language-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.language-dialog h2{margin:0 0 4px;font-size:16px;letter-spacing:-.3px}.language-dialog p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.language-close{width:28px;height:28px;border-radius:8px;color:var(--muted);font-size:18px}
+.language-option{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin-top:8px;padding:8px 11px;text-align:left;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft)}
+.language-option:hover{border-color:var(--accent);background:var(--accent-soft)}
+.language-flag{font-size:25px;line-height:1}.language-option-copy{display:flex;flex:1;flex-direction:column;gap:2px}.language-option-copy strong{font-size:12px}.language-option-copy small{font-size:10px;color:var(--muted)}
+.language-check{color:var(--accent);font-size:16px;font-weight:800}
