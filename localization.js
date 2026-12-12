@@ -67,7 +67,7 @@
     'Custom':'Свой интервал','Fixed count':'Фиксированное количество','Keys are sent to the target tab, even if you switch to another tab. Webpage input focus still matters.':'Клавиши отправляются в целевую вкладку, даже если вы переключились на другую. При этом важно, какое поле страницы находится в фокусе.',
     'Elapsed':'Прошло','Next refresh':'Следующее обновление','Cycle':'Цикл','In step':'На шаге','PREFERENCES':'ПАРАМЕТРЫ',
     'Personalize your shortcuts, appearance, and extension preferences.':'Настройте сочетания клавиш, оформление и параметры расширения.',
-    'Quick actions for the current tab':'Быстрые действия для текущей вкладки','Start / Stop':'Старт / Стоп','Toggle this tab\\'s automation':'Запустить или остановить автоматизацию этой вкладки',
+    'Quick actions for the current tab':'Быстрые действия для текущей вкладки','Start / Stop':'Старт / Стоп',"Toggle this tab's automation":'Запустить или остановить автоматизацию этой вкладки',
     'Stop automation':'Остановить автоматизацию','Stop only the current tab':'Остановить только текущую вкладку','Reset shortcuts':'Сбросить сочетания клавиш',
     'Custom shortcuts work while this popup is open. Browser-wide extension shortcuts are managed separately in Chrome or Edge.':'Пользовательские сочетания работают, пока открыто это окно. Общие сочетания расширения настраиваются отдельно в Chrome или Edge.',
     'Browser shortcut settings':'Настройки сочетаний браузера','Choose your preferred theme':'Выберите тему оформления',
