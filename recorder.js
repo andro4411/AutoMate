@@ -23,7 +23,7 @@
   const panel=document.createElement('div');panel.className='panel';
   const dot=document.createElement('span');dot.className='dot';dot.setAttribute('aria-hidden','true');
   const copy=document.createElement('div');copy.className='copy';
-  const title=document.createElement('strong');title.className='title';title.textContent=captureMode==='coordinates'?'automate · Record points':'automate · Recording';
+  const title=document.createElement('strong');title.className='title';title.textContent=captureMode==='coordinates'?'AutoMate · Record points':'AutoMate · Recording';
   const detail=document.createElement('span');detail.className='detail';detail.setAttribute('role','status');detail.setAttribute('aria-live','polite');
   const button=document.createElement('button');button.type='button';button.className='stop';button.textContent='Stop recording';
   const moveButton=document.createElement('button');moveButton.type='button';moveButton.className='move';moveButton.textContent='⠿';
