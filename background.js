@@ -251,6 +251,14 @@ function getStatus(tabId) {
     tabTitle:s.tabTitle,url:s.url,config:s.config};
 }
 function cdp(tabId, method, params) { return chrome.debugger.sendCommand({tabId},method,params); }
+// Keep only the tab running AutoMate in an active lifecycle state while its task runs.
+async function setAutomationTabActive(tabId,enabled=true){
+  const results=await Promise.allSettled([
+    cdp(tabId,'Emulation.setFocusEmulationEnabled',{enabled:!!enabled}),
+    enabled?cdp(tabId,'Page.setWebLifecycleState',{state:'active'}):Promise.resolve()
+  ]);
+  return results.every(result=>result.status==='fulfilled');
+}
 async function applyMobileDeviceToTab(tabId,p){
   const tab=await chrome.tabs.get(tabId);
   if(!/^https?:\/\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
@@ -1349,6 +1357,8 @@ async function stopAutomation(tabId,error='',reason='stopped') {
     for(const burst of Object.values(s.priority||{}))await up(burst.input);
     if(s.trackerInjected)await cleanupCursorTracker(tabId);
     await removeClickTargetMarker(tabId);
+    // Restore the real focus state as soon as this tab's automation stops.
+    await setAutomationTabActive(tabId,false).catch(()=>false);
     if(!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){try{await chrome.debugger.detach({tabId});}catch(_){}}
   })();
   pendingStops.set(tabId,closing);
@@ -1566,6 +1576,9 @@ async function startAutomation(tabId,raw) {
     }
     checkCancelled();
     if(!mobileDeviceDebuggerTabs.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)){await chrome.debugger.attach({tabId},'1.3');attached=true;}
+    checkCancelled();
+    // Focus emulation and an active lifecycle state are scoped to this running tab.
+    await setAutomationTabActive(tabId,true).catch(()=>false);
     checkCancelled();
     const recordedPoints=c.mode==='click'?[c.click]:c.mode==='sequence'?c.sequence.steps.filter(step=>step.enabled!==false&&step.type==='click').map(step=>step.click):[];
     if(recordedPoints.some(click=>click.target==='point'&&click.pointViewport)){
@@ -1983,6 +1996,8 @@ chrome.tabs.onRemoved.addListener(id=>{
 });
 chrome.tabs.onUpdated.addListener((id,change,tab)=>{
   if(change.status==='loading'||change.status==='complete'||change.url)void applySavedGlobalMobileProfile(id);
+  // Navigation creates a new document; reapply active-tab emulation after it loads.
+  if(change.status==='complete'&&sessions.has(id))void setAutomationTabActive(id,true).catch(()=>false);
   if(change.status==='loading')void actionRecorder.stop(id,'Navigation ended recording. Saved actions are available in Sequence.').catch(()=>{});
   if(change.status==='loading'){const attempt=startAttempts.get(id);if(attempt)attempt.cancelled=true;}
   if(change.status==='loading'){
