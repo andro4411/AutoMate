@@ -35,8 +35,8 @@ const DESKTOP_BROWSERS={
   firefox:{name:"Mozilla Firefox",versions:[{value:"162",engineVersion:"162",label:"162 · Current Stable"},{value:"161",engineVersion:"161",label:"161 · Previous Stable"},{value:"160",engineVersion:"160",label:"160 · Older Stable"}]},
   safari:{name:"Apple Safari",versions:[{value:"27.2",engineVersion:"27.2",label:"27.2 · Current Stable"},{value:"27.1",engineVersion:"27.1",label:"27.1 · Previous Stable"},{value:"27.0",engineVersion:"27.0",label:"27.0 · Older Stable"}]},
   opera:{name:"Opera",versions:[{value:"142",engineVersion:"159",label:"142 · Current Stable"},{value:"141",engineVersion:"158",label:"141 · Previous Stable"},{value:"140",engineVersion:"157",label:"140 · Older Stable"}]},
-  brave:{name:"Brave",versions:[{value:"1.100.62",engineVersion:"159",label:"1.100.62 · Current Stable"}]},
-  vivaldi:{name:"Vivaldi",versions:[{value:"8.3",engineVersion:"159",label:"8.3 · Current Stable"}]}
+  brave:{name:"Brave",versions:[{value:"1.101.63",engineVersion:"159",label:"1.101.63 · Current Stable"}]},
+  vivaldi:{name:"Vivaldi",versions:[{value:"8.3",engineVersion:"156",label:"8.3 · Current Stable"}]}
 };
 const DEFAULT_SHORTCUTS={toggle:{ctrl:false,alt:true,shift:true,key:'A',code:'KeyA'},stop:{ctrl:false,alt:false,shift:false,key:'',code:''}};
 let popupCollapsed=false;
