@@ -293,6 +293,7 @@
     'Mobile User-Agent':'Мобильный User-Agent',
     'Emulate a mobile browser on the current tab':'Эмуляция мобильного браузера в текущей вкладке',
     'Device profile':'Профиль устройства',
+    'Desktop / Default':'Компьютер / По умолчанию',
     'Select a mobile device…':'Выберите мобильное устройство…',
     'Apply to this tab':'Применить к этой вкладке',
     'Reset':'Сбросить',
