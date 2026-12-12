@@ -513,13 +513,14 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 
 /* Mobile device emulation settings */
 .device-emulation-card { grid-column: 1 / -1; }
-.device-emulation-controls { display:grid; grid-template-columns:110px minmax(0,1fr); gap:9px 12px; align-items:center; }
-.device-emulation-controls > label { font-size:11px; font-weight:600; }
+.device-emulation-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start; }
+.device-control-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.device-control-field > label { font-size:11px; font-weight:600; }
 .device-emulation-controls select { width:100%; min-width:0; height:36px; font-size:11px; }
-.device-emulation-actions { grid-column:2; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-#deviceFeedback { grid-column:2; margin:0; padding-top:2px; }
+.device-emulation-actions { grid-column:1 / -1; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+#deviceFeedback { grid-column:1 / -1; margin:0; padding-top:2px; }
 .device-emulation-actions button { min-height:31px; }
-@media (max-width:620px) { .device-emulation-controls { grid-template-columns:1fr; gap:7px; } .device-emulation-actions,#deviceFeedback { grid-column:1; } }
+@media (max-width:620px) { .device-emulation-controls { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .device-emulation-actions,#deviceFeedback { grid-column:1 / -1; } }
 
 /* Scrollable in-popup device chooser: avoids the native menu being clipped. */
 .device-picker { position:relative; width:100%; min-width:0; }
@@ -532,7 +533,7 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .device-picker-option:hover,.device-picker-option.selected { background:var(--hover-bg, rgba(100,120,150,.13)); }
 .device-profile-native { display:none !important; }
 .device-emulation-controls { align-items:start; }
-.device-emulation-controls > label { padding-top:11px; }
+.device-profile-native { display:none !important; }
 
 /* Agent language picker shares the device selector appearance. */
 #agentLanguagePicker { position:relative; width:100%; min-width:0; }
