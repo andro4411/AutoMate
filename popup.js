@@ -927,7 +927,7 @@ $('#deviceApply').addEventListener('click',async()=>{
   if(!profile){feedback.textContent='Choose a device profile first.';return;}
   if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
   button.disabled=true;feedback.textContent='Applying mobile profile…';
-  try{await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';}
+  try{const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\/(\d+)/)||[])[1]||'131';await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile:{...profile,chromeVersion}});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';}
   catch(e){feedback.textContent='Could not apply profile: '+e.message;}
   finally{button.disabled=false;}
 });
