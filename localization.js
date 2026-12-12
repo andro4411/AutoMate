@@ -10,7 +10,7 @@
     'Second key':'Вторая клавиша','Third key':'Третья клавиша','Independent interval and press count':'Отдельный интервал и число нажатий',
     'Record key':'Записать клавишу','Press count':'Количество нажатий','presses per burst':'нажатий за серию','Every':'Каждые',
     'Repeat keys and shortcuts in this tab.':'Повторяйте нажатия клавиш и сочетания на этой вкладке.',
-    'Click where you need, at your own pace.':'Кликайте в нужном месте с выбранной скоростью.','Position':'Положение','Follow cursor':'За курсором','Fixed point':'Фиксированная точка','Element':'Элемент','Smart detect':'Умное обнаружение',
+    'Click where you need, at your own pace.':'Кликайте в нужном месте с выбранной скоростью.','Position':'Положение','Follow cursor':'За курсором','Fixed point':'Точка','Element':'Элемент','Smart detect':'Умный выбор',
     'Record position':'Записать позицию','Choose an exact spot to switch to Fixed point.':'Выберите точное место для режима фиксированной точки.',
     'Smart Element Detection':'Умное обнаружение элементов','Wait for one visible, enabled match, then click its current position.':'Дождаться видимого и активного элемента, затем нажать на него.',
     'Find by':'Искать по','Button text':'Тексту кнопки','CSS selector':'CSS-селектор','Text match':'Совпадение текста','Exact text':'Полное совпадение','Contains text':'Содержит текст','Wait up to':'Ожидать до',
@@ -74,7 +74,7 @@
     'Reset & maintenance':'Сброс и обслуживание','Start fresh when you need to':'Начните с чистого листа, когда потребуется',
     'Remove saved settings, profiles, presets, and shortcuts. Active tasks will stop.':'Удалить сохранённые настройки, профили, пресеты и сочетания клавиш. Активные задачи будут остановлены.',
     'Hard reset app':'Полный сброс','Reset everything?':'Сбросить всё?','This cannot be undone.':'Это действие нельзя отменить.',
-    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate':'AutoMate – Автоматизация браузера','AutoTabClicker':'AutoMate'
+    'Cancel':'Отмена','Yes, reset':'Да, сбросить','AutoMate':'AutoMate','AutoTabClicker':'AutoMate','⌖ Pick':'⌖ Выбрать'
 
   };
 
