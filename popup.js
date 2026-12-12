@@ -917,24 +917,57 @@ for(const button of document.querySelectorAll('[data-settings-theme]')){
 }
 
 function getMobileDeviceProfile(id){return MOBILE_DEVICE_PROFILES.find(item=>item.id===id)||null;}
+function renderDevicePicker(){
+  const native=$('#deviceProfile'),menu=$('#devicePickerMenu'),trigger=$('#devicePickerTrigger');
+  if(!native||!menu||!trigger)return;
+  menu.replaceChildren();
+  function addOption(option){
+    const button=document.createElement('button');button.type='button';button.className='device-picker-option';button.setAttribute('role','option');button.dataset.value=option.value;button.textContent=option.textContent;
+    button.addEventListener('click',()=>{native.value=option.value;window.updateDevicePicker?.();trigger.setAttribute('aria-expanded','false');menu.hidden=true;});
+    menu.append(button);
+  }
+  for(const child of [...native.children]){
+    if(child.tagName==='OPTGROUP'){
+      const group=document.createElement('div');group.className='device-picker-group';group.textContent=child.label;menu.append(group);
+      for(const option of [...child.children])addOption(option);
+    }else if(child.tagName==='OPTION')addOption(child);
+  }
+  window.updateDevicePicker=()=>{
+    const selected=native.selectedOptions[0];$('#devicePickerValue').textContent=selected?.textContent||'Desktop / Default';
+    menu.querySelectorAll('.device-picker-option').forEach(button=>{const active=button.dataset.value===native.value;button.classList.toggle('selected',active);button.setAttribute('aria-selected',String(active));});
+  };
+  trigger.addEventListener('click',()=>{const open=trigger.getAttribute('aria-expanded')==='true';trigger.setAttribute('aria-expanded',String(!open));menu.hidden=open;if(!open)menu.scrollTop=0;});
+  document.addEventListener('click',e=>{if(!e.target.closest('#devicePicker')){trigger.setAttribute('aria-expanded','false');menu.hidden=true;}});
+  window.updateDevicePicker();
+}
 async function refreshDeviceProfileUI(){
   const select=$('#deviceProfile'),feedback=$('#deviceFeedback');if(!select||!activeTab?.id)return;
-  try{const key='mobileDeviceProfile:'+activeTab.id;const saved=(await chrome.storage.local.get(key))[key]||'';select.value=getMobileDeviceProfile(saved)?saved:'';}
+  try{const key='mobileDeviceProfile:'+activeTab.id;const saved=(await chrome.storage.local.get(key))[key]||'desktop';select.value=saved==='desktop'||getMobileDeviceProfile(saved)?saved:'desktop';window.updateDevicePicker?.();}
   catch(e){feedback.textContent='Could not read saved device profile: '+e.message;}
 }
 $('#deviceApply').addEventListener('click',async()=>{
-  const profile=getMobileDeviceProfile($('#deviceProfile').value),feedback=$('#deviceFeedback'),button=$('#deviceApply');
-  if(!profile){feedback.textContent='Choose a device profile first.';return;}
+  const selected=$('#deviceProfile').value,profile=getMobileDeviceProfile(selected),feedback=$('#deviceFeedback'),button=$('#deviceApply');
   if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
-  button.disabled=true;feedback.textContent='Applying mobile profile…';
-  try{const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\/(\d+)/)||[])[1]||'131';await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile:{...profile,chromeVersion}});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';}
-  catch(e){feedback.textContent='Could not apply profile: '+e.message;}
+  button.disabled=true;feedback.textContent='Applying device profile…';
+  try{
+    if(selected==='desktop'){
+      await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});
+      await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:'desktop'});
+      feedback.textContent='Desktop / Default restored. Reload the page.';
+    }else{
+      if(!profile)throw new Error('Choose a valid device profile.');
+      const chromeVersion=(navigator.userAgent.match(/(?:Chrome|Edg)\\/(\\d+)/)||[])[1]||'131';
+      await send({type:'SET_MOBILE_DEVICE',tabId:activeTab.id,profile:{...profile,chromeVersion}});
+      await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:profile.id});
+      feedback.textContent=profile.name+' applied to this tab. Reload the page to let the site detect the mobile profile.';
+    }
+  }catch(e){feedback.textContent='Could not apply profile: '+e.message;}
   finally{button.disabled=false;}
 });
 $('#deviceReset').addEventListener('click',async()=>{
   const feedback=$('#deviceFeedback'),button=$('#deviceReset');if(!activeTab?.id){feedback.textContent='No active browser tab was found.';return;}
   button.disabled=true;feedback.textContent='Restoring the browser profile…';
-  try{await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});await chrome.storage.local.remove('mobileDeviceProfile:'+activeTab.id);$('#deviceProfile').value='';feedback.textContent='Mobile emulation removed from this tab. Reload the page.';}
+  try{await send({type:'RESET_MOBILE_DEVICE',tabId:activeTab.id});await chrome.storage.local.set({['mobileDeviceProfile:'+activeTab.id]:'desktop'});$('#deviceProfile').value='desktop';window.updateDevicePicker?.();feedback.textContent='Desktop / Default restored. Reload the page.';}
   catch(e){feedback.textContent='Could not reset profile: '+e.message;}
   finally{button.disabled=false;}
 });
@@ -998,7 +1031,7 @@ document.body.setAttribute('aria-busy','true');
     await applyTheme(local[THEME_KEY]||'light', false);
     setCollapsed(local[COLLAPSE_KEY]||false, false);
     renderProfiles();
-    await refreshDeviceProfileUI();
+    renderDevicePicker();await refreshDeviceProfileUI();
     updateShortcutUI();
     initialized=true;document.body.setAttribute('aria-busy','false');
     render();
