@@ -12,7 +12,7 @@
   const shield=pointMode?document.createElement('div'):null;
   if(shield){shield.setAttribute('data-automate-point-picker','');Object.assign(shield.style,{position:'fixed',inset:'0',zIndex:'2147483645',cursor:'crosshair',background:'transparent',touchAction:'none'});}
   const badge=document.createElement('div');
-  badge.textContent=pointMode?'automate · Click the exact position to record · Esc to cancel':'automate · Click an element to select · Esc to cancel';
+  badge.textContent=pointMode?'AutoMate · Click the exact position to record · Esc to cancel' :'AutoMate · Click an element to select · Esc to cancel';
   badge.setAttribute('role','status');
   Object.assign(badge.style,{
     position:'fixed',top:'12px',left:'50%',transform:'translateX(-50%)',
@@ -166,7 +166,7 @@
   }
   function targetOf(e){const node=e.composedPath?.()[0]||e.target;return node instanceof Element?node:null;}
   function move(e){
-    if(pointMode){lastPoint={x:e.clientX,y:e.clientY};badge.textContent='automate · X '+Math.round(e.clientX)+' · Y '+Math.round(e.clientY)+' · Click to record · Esc to cancel';updateHighlight();return;}
+    if(pointMode){lastPoint={x:e.clientX,y:e.clientY};badge.textContent='AutoMate · X '+Math.round(e.clientX)+' · Y '+Math.round(e.clientY)+' · Click to record · Esc to cancel';updateHighlight();return;}
     const el=targetOf(e);if(!el || el===badge || el===highlight)return;
     hovered=el;updateHighlight();
   }
