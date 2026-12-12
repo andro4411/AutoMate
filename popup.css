@@ -451,3 +451,18 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .language-option:hover{border-color:var(--accent);background:var(--accent-soft)}
 .language-option-copy{display:flex;flex:1;flex-direction:column;gap:2px}.language-option-copy strong{font-size:12px}.language-option-copy small{font-size:10px;color:var(--muted)}
 .language-check{color:var(--accent);font-size:16px;font-weight:800}
+
+/* Keep translated labels readable instead of allowing long Russian words to collide with controls. */
+.field { grid-template-columns: 124px minmax(0, 1fr); }
+.field > label, .field > .field-label, .smart-field > label, .extra-field-label,
+.scroll-input-row label, .refresh-field > label {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.smart-field { grid-template-columns: 120px minmax(0, 1fr); }
+.extra-key-line { grid-template-columns: 90px minmax(0, 1fr); }
+.scroll-input-row label { width: 116px; }
+.refresh-field { grid-template-columns: 124px minmax(0, 1fr); }
+.seq-repeat-line label { min-width: 0; white-space: normal; line-height: 1.3; }
