@@ -1194,7 +1194,7 @@ async function stopAutomation(tabId,error='',reason='stopped') {
     for(const burst of Object.values(s.priority||{}))await up(burst.input);
     if(s.trackerInjected)await cleanupCursorTracker(tabId);
     await updateClickTargetMarker(tabId,s.config?.click,'stopped',false);
-    try{await chrome.debugger.detach({tabId});}catch(_){}
+    if(!mobileDeviceDebuggerTabs.has(tabId)){try{await chrome.debugger.detach({tabId});}catch(_){}}
   })();
   pendingStops.set(tabId,closing);
   try {await closing;} finally {if(pendingStops.get(tabId)===closing)pendingStops.delete(tabId);}
@@ -1410,8 +1410,7 @@ async function startAutomation(tabId,raw) {
       }
     }
     checkCancelled();
-    await chrome.debugger.attach({tabId},'1.3');
-    attached=true;
+    if(!mobileDeviceDebuggerTabs.has(tabId)){await chrome.debugger.attach({tabId},'1.3');attached=true;}
     checkCancelled();
     const recordedPoints=c.mode==='click'?[c.click]:c.mode==='sequence'?c.sequence.steps.filter(step=>step.enabled!==false&&step.type==='click').map(step=>step.click):[];
     if(recordedPoints.some(click=>click.target==='point'&&click.pointViewport)){
@@ -1684,7 +1683,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
         await cdp(tabId,'Emulation.setUserAgentOverride',{userAgent:''}).catch(()=>{});
         await cdp(tabId,'Emulation.clearDeviceMetricsOverride',{}).catch(()=>{});
         await cdp(tabId,'Emulation.setTouchEmulationEnabled',{enabled:false}).catch(()=>{});
-        if(own){mobileDeviceDebuggerTabs.delete(tabId);try{await chrome.debugger.detach({tabId});}catch(_){}}
+        if(own){mobileDeviceDebuggerTabs.delete(tabId);if(!sessions.has(tabId)){try{await chrome.debugger.detach({tabId});}catch(_){}}}
         return {ok:true};
       }
       case 'GET_STATE':{
@@ -1719,6 +1718,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'HARD_RESET': {
         for(const attempt of startAttempts.values())attempt.cancelled=true;
         for (const id of [...sessions.keys()]) await stopAutomation(id);
+        for(const id of [...mobileDeviceDebuggerTabs]){mobileDeviceDebuggerTabs.delete(id);try{await cdp(id,'Emulation.setUserAgentOverride',{userAgent:''});await cdp(id,'Emulation.clearDeviceMetricsOverride',{});await cdp(id,'Emulation.setTouchEmulationEnabled',{enabled:false});await chrome.debugger.detach({tabId:id});}catch(_){}}
         await cancelPendingPicker();
         for(const lease of pointCaptureLeases.values())lease.cancelled=true;
         await actionRecorder.stopAll('Recording ended by reset.');
