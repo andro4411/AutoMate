@@ -45,15 +45,21 @@
     }
   }
   window.addEventListener('pointermove', realMove, {capture:true, passive:true});
+  window.addEventListener('pointerrawupdate', realMove, {capture:true, passive:true});
   window.addEventListener('mousemove', realMove, {capture:true, passive:true});
   window.addEventListener('pointerdown', realMove, {capture:true, passive:true});
+  window.addEventListener('pointerover', realMove, {capture:true, passive:true});
+  window.addEventListener('mouseover', realMove, {capture:true, passive:true});
   window.addEventListener('message', fromChild);
   window[KEY] = {
     last,
     cleanup() {
       window.removeEventListener('pointermove', realMove, true);
+      window.removeEventListener('pointerrawupdate', realMove, true);
       window.removeEventListener('mousemove', realMove, true);
       window.removeEventListener('pointerdown', realMove, true);
+      window.removeEventListener('pointerover', realMove, true);
+      window.removeEventListener('mouseover', realMove, true);
       window.removeEventListener('message', fromChild);
       delete window[KEY];
     }
