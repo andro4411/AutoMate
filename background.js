@@ -289,7 +289,7 @@ async function applyMobileDeviceToTab(tabId,p){
     const iosVersion=String(p.osVersion||'26.0').replace(/\./g,'_');
     const deviceToken=type==='tablet'?'iPad':'iPhone';
     ua='Mozilla/5.0 ('+deviceToken+'; CPU OS '+iosVersion+' like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/'+version+' Mobile/15E148 Safari/604.1';
-    navigatorPlatform='iPhone';
+    navigatorPlatform=type==='tablet'?'iPad':'iPhone';
   }else{
     const osToken=platform==='windows'?'Windows NT 10.0; Win64; x64':platform==='mac'?'Macintosh; Intel Mac OS X 10_15_7':'X11; Linux x86_64';
     if(browser==='firefox'){
