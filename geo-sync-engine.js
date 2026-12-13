@@ -125,8 +125,7 @@
     if(mode==='strict'){
       const exact=list.filter(item=>norm(item.city)===wanted);
       const unknown=list.filter(item=>!norm(item.city));
-      const other=list.filter(item=>norm(item.city)&&norm(item.city)!==wanted);
-      list=[...exact,...unknown,...other];
+      list=[...exact,...unknown];
     }
     return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
