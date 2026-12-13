@@ -49,7 +49,7 @@
   async function connect() {
     if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and change this profile’s route only after your confirmation. Continue?')) return;
     const button=$('geoFindConnect'); button.disabled=true;
-    connectionStatus('Searching public proxy sources and verifying exit location…','Only HTTPS and SOCKS5 candidates are used.');
+    connectionStatus('Searching public proxy sources and verifying exit location…','HTTP(S) and SOCKS5 candidates are tested; the final exit location must be verified.');
     try { showResult(await request('GEO_SYNC_APPLY')); }
     catch(error){connectionStatus('Connection failed: '+error.message);}
     finally{button.disabled=false;}
