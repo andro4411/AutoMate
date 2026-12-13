@@ -38,7 +38,7 @@
     $('geoEnabled').checked=!!settings.enabled;
     $('geoCountry').value=settings.country;
     renderCities();
-    $('geoMode').value=settings.mode;
+    document.querySelectorAll('[name="geoModeChoice"]').forEach(input=>input.checked=input.value===settings.mode);
     $('geoControls').hidden=!settings.enabled;
     $('geoDisabledNote').hidden=!!settings.enabled;
     text('geoSaveStatus', 'Saved automatically in this Chrome profile');
@@ -80,10 +80,9 @@
     settings.city=event.target.value;
     await save();
   });
-  $('geoMode').addEventListener('change',async event=>{
-    settings.mode=event.target.value;
-    await save();
-  });
+  document.querySelectorAll('[name="geoModeChoice"]').forEach(input=>input.addEventListener('change',async event=>{
+    if(event.target.checked){settings.mode=event.target.value;await save();}
+  }));
   chrome.storage.onChanged.addListener((changes, area)=>{
     if(area==='local' && changes[KEY]?.newValue) {
       settings={...defaults,...changes[KEY].newValue};
