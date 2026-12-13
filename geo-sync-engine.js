@@ -118,6 +118,9 @@
       const aCity=norm(a.city),bCity=norm(b.city);
       const aExact=aCity&&aCity===wanted?1:0,bExact=bCity&&bCity===wanted?1:0;
       if(aExact!==bExact)return bExact-aExact;
+      const targetCode=String(countryCode).toUpperCase();
+      const aCountry=a.countryCode===targetCode?1:0,bCountry=b.countryCode===targetCode?1:0;
+      if(aCountry!==bCountry)return bCountry-aCountry;
       const aUnknown=!aCity?1:0,bUnknown=!bCity?1:0;
       if(aUnknown!==bUnknown)return bUnknown-aUnknown;
       const aQuality=(a.score||0)+(a.uptime||0)*0.2-(a.latencyMs||5000)*0.003;
