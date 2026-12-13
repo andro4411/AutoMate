@@ -47,6 +47,7 @@
       : '');
   }
   async function connect() {
+    if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and change this profile’s route only after your confirmation. Continue?')) return;
     const button=$('geoFindConnect'); button.disabled=true;
     connectionStatus('Searching public proxy sources and verifying exit location…','Only HTTPS and SOCKS5 candidates are used.');
     try { showResult(await request('GEO_SYNC_APPLY')); }
@@ -98,24 +99,26 @@
     settings.enabled=event.target.checked;
     await save();
     if(settings.enabled) {
-      if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and may change this profile’s network route. Continue?')) return;
       await connect();
     } else {
       await restore();
       connectionStatus('Geo Sync is off. Browser proxy settings have been released.');
     }
   });
+  async function reapplyIfEnabled() { if(settings.enabled) await connect(); }
   $('geoCountry').addEventListener('change',async event=>{
     settings.country=event.target.value;
     settings.city=countries[settings.country]?.cities[0]?.[0] || '';
     await save();
+    await reapplyIfEnabled();
   });
   $('geoCity').addEventListener('change',async event=>{
     settings.city=event.target.value;
     await save();
+    await reapplyIfEnabled();
   });
   document.querySelectorAll('[name="geoModeChoice"]').forEach(input=>input.addEventListener('change',async event=>{
-    if(event.target.checked){settings.mode=event.target.value;await save();}
+    if(event.target.checked){settings.mode=event.target.value;await save();await reapplyIfEnabled();}
   }));
   chrome.storage.onChanged.addListener((changes, area)=>{
     if(area==='local' && changes[KEY]?.newValue) {
