@@ -37,8 +37,14 @@
     if(!['socks5','https'].includes(scheme))return null;
     return {scheme,host:m[m.length-2],port};
   }
-  async function candidates(){
-    const results=await Promise.allSettled(SOURCES.map(async url=>{
+  async function candidates(countryCode){
+    const country=String(countryCode||'').toLowerCase();
+    const urls=[...SOURCES,
+      'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/'+country+'/data.txt',
+      'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/'+country+'/socks5/data.txt',
+      'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/'+country+'/https/data.txt'
+    ];
+    const results=await Promise.allSettled(urls.map(async url=>{
       const r=await get(url,12000);if(!r.ok)throw Error('HTTP '+r.status);return r.text();
     }));
     const unique=new Map();
@@ -64,10 +70,11 @@
     const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]),s=saved[KEY]||{};
     if(!s.enabled)throw Error('Turn on Geo Sync before connecting.');
     const target=CODES[s.country];if(!target)throw Error('Unsupported country.');
-    const baseline=await exitInfo(),list=await candidates();
+    const baseline=await exitInfo(),list=await candidates(target);
     if(!list.length){
       if(s.mode!=='strict'&&saved[ACTIVE_KEY]){await setProxy(saved[ACTIVE_KEY].proxy);return {ok:false,status:'No new proxy candidates. Kept the last verified connection.'};}
-      return failClosed();
+      if(s.mode==='strict')return failClosed();
+      return {ok:false,status:'No country-specific candidates found. Existing browser proxy settings were left unchanged.'};
     }
     let countryFallback=null,checked=0;
     for(const p of list){
@@ -91,7 +98,9 @@
     if(saved[ACTIVE_KEY]){
       try{await setProxy(saved[ACTIVE_KEY].proxy);return {ok:false,checked,status:'No better matching proxy found. Kept the last verified connection.'};}catch(_){}
     }
-    return failClosed();
+    if(s.mode==='strict')return failClosed();
+    await chrome.proxy.settings.clear({scope:'regular'});
+    return {ok:false,checked,status:'No matching proxy found. Existing browser proxy settings were restored.'};
   }
   chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     if(!m||!['GEO_SYNC_APPLY','GEO_SYNC_RESTORE','GEO_SYNC_STATUS'].includes(m.type))return;
