@@ -289,6 +289,16 @@
       catch(error){
         throw Error('Could not verify the current public IP before testing proxies. The existing browser connection was left unchanged: '+error.message);
       }
+      const activeProxy=saved[ACTIVE_KEY]?.proxy;
+      const currentProxy=operationSnapshot.value?.rules?.singleProxy;
+      const sameActiveRoute=activeProxy&&currentProxy&&
+        activeProxy.scheme===currentProxy.scheme&&activeProxy.host===currentProxy.host&&Number(activeProxy.port)===Number(currentProxy.port);
+      const currentLocationValid=baseline.countryCode===target&&
+        (settings.mode==='automatic'||cityVerified(baseline.checks,settings.city));
+      if(sameActiveRoute&&currentLocationValid){
+        return {ok:true,checked:0,record:saved[ACTIVE_KEY],
+          status:'Already connected and verified: '+target+(baseline.city?', '+baseline.city:'')+'.'};
+      }
       const pool=await candidates(target,settings.city,settings.mode);
       if(!pool.list.length){
         return {ok:false,status:'No usable proxy candidates were found for the selected country. The existing browser connection was left unchanged.',sources:pool.sourceStats};
