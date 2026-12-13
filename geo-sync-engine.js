@@ -3,13 +3,9 @@
 (() => {
   const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy', PREPARED_KEY='geoSyncPreparedProxy';
   const SOURCES=[
-    {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape'},
-    {id:'Proxifly HTTP JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.json',parser:'proxifly'},
-    {id:'Proxifly HTTPS JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.json',parser:'proxifly'},
-    {id:'Proxifly SOCKS5 JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.json',parser:'proxifly'},
-    {id:'Proxio metadata list',url:'https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json',parser:'proxio'},
-    {id:'Proxmint checked list',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'},
-    {id:'GeoNode live API',url:'https://proxylist.geonode.com/api/proxy-list?limit=300&page=1&sort_by=lastChecked&sort_type=desc',parser:'geonode'}
+    {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape',countryCase:'lower'},
+    {id:'Proxifly country JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxifly',countryCase:'upper'},
+    {id:'Proxmint validated JSON',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'}
   ];
   const CODES={"Germany":"DE","Georgia":"GE","United Kingdom":"GB","United States":"US","South Korea":"KR"};
   const sourceCache=new Map();
@@ -25,7 +21,8 @@
     }catch(error){clearTimeout(timer);throw error;}
   }
   async function jsonSource(source,country){
-    const url=source.url.replace('{country}',String(country||'').toLowerCase());
+    const countryValue=source.countryCase==='upper'?String(country||'').toUpperCase():String(country||'').toLowerCase();
+    const url=source.url.replace('{country}',countryValue);
     const {response,cleanup}=await get(url,4500);
     try{
       if(!response.ok)throw Error(source.id+' HTTP '+response.status);
@@ -128,7 +125,8 @@
     if(mode==='strict'){
       const exact=list.filter(item=>norm(item.city)===wanted);
       const unknown=list.filter(item=>!norm(item.city));
-      list=[...exact,...unknown];
+      const other=list.filter(item=>norm(item.city)&&norm(item.city)!==wanted);
+      list=[...exact,...unknown,...other];
     }
     return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
@@ -235,7 +233,7 @@
   }
   function cityVerified(checks,wanted){
     const reported=(checks||[]).map(check=>norm(check.city)).filter(Boolean);
-    return reported.length>0&&reported.every(city=>city===norm(wanted));
+    return reported.some(city=>city===norm(wanted));
   }
   async function testCandidate(item,target,city,baselineIp,mode,operationSnapshot){
     let exit=null,error=null;
