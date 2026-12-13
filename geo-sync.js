@@ -3,11 +3,12 @@
   const KEY = 'geoSyncSettings';
   const defaults = { enabled: false, country: 'Germany', city: 'Frankfurt', mode: 'strict' };
   const countries = Object.fromEntries([
-    ["Germany","DE","Berlin|Frankfurt|Munich|Hamburg|Düsseldorf"],
-    ["Georgia","GE","Tbilisi|Batumi"],
-    ["United Kingdom","GB","London|Manchester|Birmingham|Glasgow|Bristol|Leeds"],
     ["United States","US","New York|Los Angeles|Chicago|Miami|Seattle|San Francisco|Washington|Dallas|Houston|Atlanta|Boston|Denver"],
-    ["South Korea","KR","Seoul|Busan|Incheon|Chuncheon"]
+    ["United Kingdom","GB","London|Manchester|Birmingham|Glasgow|Bristol|Leeds"],
+    ["Germany","DE","Berlin|Frankfurt|Munich|Hamburg|Düsseldorf"],
+    ["France","FR","Paris|Strasbourg|Marseille|Montpellier|Nice|Nantes"],
+    ["South Korea","KR","Seoul|Busan|Incheon|Chuncheon"],
+    ["Georgia","GE","Tbilisi|Batumi"]
   ].map(([label,code,cityList])=>[label,{label,code,cities:cityList.split('|').map(city=>[city,city])}]));
   globalThis.AutoMateGeoCountries = countries;
   const $ = id => document.getElementById(id);
@@ -20,7 +21,7 @@
     const select=$('geoCountry');
     if(!select) return;
     const current=settings.country;
-    select.replaceChildren(...Object.entries(countries).sort((a,b)=>a[1].label.localeCompare(b[1].label)).map(([value,data])=>{
+    select.replaceChildren(...Object.entries(countries).map(([value,data])=>{
       const option=document.createElement('option');
       option.value=value; option.textContent=data.label; return option;
     }));
