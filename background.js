@@ -1819,6 +1819,15 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       return handleHubMessage(message);
     }
     switch(message?.type){
+      case 'GEO_SYNC_APPLY':
+        if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
+        return AutoMateGeoSync.apply();
+      case 'GEO_SYNC_RESTORE':
+        if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
+        return AutoMateGeoSync.restore();
+      case 'GEO_SYNC_STATUS':
+        if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
+        return AutoMateGeoSync.status();
       case 'SET_DESKTOP_BROWSER_PROFILE':{
         if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
         const p=message.profile;
