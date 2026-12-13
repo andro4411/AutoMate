@@ -44,13 +44,25 @@
       ? 'Exit IP: '+result.record.ip+' · '+result.record.countryCode+' · '+(result.record.city||'City unknown')+' · '+result.record.proxy.scheme.toUpperCase()
       : (result.sources ? 'Sources responding: '+result.sources.filter(source=>source.ok).length+'/'+result.sources.length+' · Candidates checked: '+(result.checked||0) : ''));
   }
+  let connectPromise=null,reapplyPending=false;
   async function connect() {
-    if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and change this profile’s route only after your confirmation. Continue?')) return;
+    if(connectPromise){reapplyPending=true;return connectPromise;}
+    if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and may change this profile’s route after verification. Continue?')) return;
     const button=$('geoFindConnect'); button.disabled=true;
     connectionStatus('Searching public proxy sources and verifying exit location…','Checking multiple public lists; the selected city must still pass live IP verification.');
-    try { showResult(await request('GEO_SYNC_APPLY')); }
-    catch(error){connectionStatus('Connection failed: '+error.message);}
-    finally{button.disabled=false;}
+    connectPromise=(async()=>{
+      try { showResult(await request('GEO_SYNC_APPLY')); }
+      catch(error){connectionStatus('Connection failed: '+error.message);}
+      finally{button.disabled=false;}
+    })();
+    try{await connectPromise;}
+    finally{
+      connectPromise=null;
+      if(reapplyPending&&settings.enabled){
+        reapplyPending=false;
+        await connect();
+      }else reapplyPending=false;
+    }
   }
   async function restore() {
     const button=$('geoRestoreProxy'); button.disabled=true;
@@ -70,7 +82,7 @@
     const descriptions = {
       strict: 'Use only the selected city. If no verified matching route is available, do not silently switch to another location.',
       automatic: 'Prefer the selected city. If it has no eligible server, search other cities in the selected country only.',
-      manual: 'Search and check servers, but ask before changing the active connection.'
+      manual: 'Ask before starting a verified connection attempt. The browser route is changed only after a candidate passes live checks.'
     };
     text('geoModeDescription', descriptions[settings.mode]);
   }
