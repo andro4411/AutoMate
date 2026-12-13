@@ -70,7 +70,10 @@
     const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]),s=saved[KEY]||{};
     if(!s.enabled)throw Error('Turn on Geo Sync before connecting.');
     const target=CODES[s.country];if(!target)throw Error('Unsupported country.');
-    const baseline=await exitInfo(),list=await candidates(target);
+    let baseline;
+    try{baseline=await exitInfo();}
+    catch(error){if(s.mode==='strict')return failClosed();throw error;}
+    const list=await candidates(target);
     if(!list.length){
       const previous=saved[ACTIVE_KEY];
       const previousMatches=previous&&previous.countryCode===target&&
