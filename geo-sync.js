@@ -88,7 +88,9 @@
       button.setAttribute('aria-selected',String(!open && button.classList.contains('active')));
     });
   }
-  $('geoFindConnect').addEventListener('click',connect);\n  $('geoRestoreProxy').addEventListener('click',restore);\n  tab.addEventListener('click',()=>setView(pane.hidden));
+  $('geoFindConnect').addEventListener('click',connect);
+  $('geoRestoreProxy').addEventListener('click',restore);
+  tab.addEventListener('click',()=>setView(pane.hidden));
   document.querySelectorAll('[data-mode]').forEach(button=>{
     button.addEventListener('click',()=>setView(false));
   });
