@@ -36,7 +36,7 @@
     if(source.parser.startsWith('plain-')){
       const body=await response.text();
       const scheme=source.parser.slice(6);
-      return body.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
+      return body.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
         .map(line=>({ip:line.split(':')[0],port:Number(line.split(':')[1]),protocol:scheme}));
     }
     const data=await response.json();
