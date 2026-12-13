@@ -1,7 +1,7 @@
 /* AutoMate Geo Sync: city-aware proxy discovery and verified profile routing. */
 'use strict';
 (() => {
-  const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy';
+  const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy', PREPARED_KEY='geoSyncPreparedProxy';
   const SOURCES=[
     {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape'},
     {id:'Proxifly HTTP JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.json',parser:'proxifly'},
@@ -193,8 +193,50 @@
       return {ok:true,status:'No Geo Sync proxy was active; browser proxy settings were left unchanged.'};
     }
     await restoreSnapshot(saved[ORIGINAL_KEY]);
-    await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY]);
+    await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
     return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
+  }
+  async function cancelPrepared(){
+    await chrome.storage.local.remove(PREPARED_KEY);
+    return {ok:true,status:'The verified proxy candidate was discarded. Browser proxy settings were not changed.'};
+  }
+  async function commitPrepared(){
+    const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
+    const prepared=saved[PREPARED_KEY];
+    if(!prepared?.record?.proxy||!prepared.snapshot?.value)throw Error('There is no verified proxy waiting for confirmation.');
+    const settings=saved[KEY]||{};
+    if(!settings.enabled||settings.mode!=='manual'||CODES[settings.country]!==prepared.target||settings.city!==prepared.city){
+      await chrome.storage.local.remove(PREPARED_KEY);
+      throw Error('Geo Sync settings changed after verification. Search for a proxy again.');
+    }
+    const current=await proxySnapshot();
+    if(JSON.stringify(current.value)!==JSON.stringify(prepared.snapshot.value)){
+      await chrome.storage.local.remove(PREPARED_KEY);
+      throw Error('Browser proxy settings changed after verification. The prepared connection was cancelled.');
+    }
+    try{
+      await setProxy(prepared.record.proxy);
+      const exit=await exitInfo();
+      const cityMatch=cityVerified(exit.checks,prepared.city);
+      if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target||!cityMatch){
+        await restoreSnapshot(prepared.snapshot);
+        await chrome.storage.local.remove(PREPARED_KEY);
+        throw Error('The confirmed proxy failed its final IP or city check. Previous browser proxy settings were restored.');
+      }
+      const record={...prepared.record,ip:exit.ip,city:exit.city||prepared.record.city,
+        cityVerified:true,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),checkedAt:Date.now()};
+      const update={[ACTIVE_KEY]:record};
+      if(!prepared.hadActiveProxy){
+        update[ORIGINAL_KEY]={value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()};
+      }
+      await chrome.storage.local.set(update);
+      await chrome.storage.local.remove(PREPARED_KEY);
+      return {ok:true,record,status:'Connected and verified: '+record.countryCode+(record.city?', '+record.city:'')+'.'};
+    }catch(error){
+      try{await restoreSnapshot(prepared.snapshot);}catch(_){}
+      await chrome.storage.local.remove(PREPARED_KEY);
+      throw error;
+    }
   }
   function cityVerified(checks,wanted){
     const reported=(checks||[]).map(check=>norm(check.city)).filter(Boolean);
@@ -263,6 +305,14 @@
         return {ok:false,checked,status:'No proxy was verified for '+settings.city+', '+settings.country+'. No other location was selected, and the existing browser connection was left unchanged.',sources:pool.sourceStats};
       }
       if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
+      if(settings.mode==='manual'){
+        const prepared={record:selected,target,city:settings.city,snapshot:operationSnapshot,
+          hadActiveProxy,preparedAt:Date.now()};
+        await chrome.storage.local.set({[PREPARED_KEY]:prepared});
+        return {ok:true,prepared:true,checked,record:selected,
+          status:'A proxy passed the live checks. Your browser route has not been changed; confirm to connect.',
+          sources:pool.sourceStats,candidateCount:pool.total};
+      }
       try{
         await setProxy(selected.proxy);
         const finalExit=await exitInfo();
@@ -302,7 +352,7 @@
     finally{applying=false;applyPromise=null;}
   }
   globalThis.AutoMateGeoSync={
-    apply,restore,
+    apply,restore,commitPrepared,cancelPrepared,
     async status(){
       const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]);
       const level=await chrome.proxy.settings.get({incognito:false});
