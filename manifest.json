@@ -43,6 +43,7 @@
     "https://raw.githubusercontent.com/*",
     "https://ipapi.co/*",
     "https://ipwho.is/*",
-    "https://cdn.jsdelivr.net/*"
+    "https://cdn.jsdelivr.net/*",
+    "https://proxylist.geonode.com/*"
   ]
 }
