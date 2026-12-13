@@ -8,9 +8,20 @@
     {id:'Proxifly HTTPS JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.json',parser:'proxifly'},
     {id:'Proxifly SOCKS5 JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.json',parser:'proxifly'},
     {id:'Proxio metadata list',url:'https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json',parser:'proxio'},
-    {id:'Proxmint checked list',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'}
+    {id:'Proxmint checked list',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'},
+    {id:'GeoNode live API',url:'https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc',parser:'geonode'},
+    {id:'TheSpeedX HTTP list',url:'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt',parser:'plain-http'},
+    {id:'TheSpeedX SOCKS5 list',url:'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt',parser:'plain-socks5'},
+    {id:'Monosans HTTP list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt',parser:'plain-http'},
+    {id:'Monosans HTTPS list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/https.txt',parser:'plain-https'},
+    {id:'Monosans SOCKS5 list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt',parser:'plain-socks5'},
+    {id:'Clarketm proxy list',url:'https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt',parser:'plain-http'},
+    {id:'Hookzof SOCKS5 list',url:'https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt',parser:'plain-socks5'}
   ];
-  const CODES={'Germany':'DE','Georgia':'GE','United Kingdom':'GB','France':'FR','United States':'US','Netherlands':'NL','Poland':'PL','Ukraine':'UA','Israel':'IL','Canada':'CA','Japan':'JP','Turkey':'TR'};
+  const CODES=Object.fromEntries(Object.entries(globalThis.AutoMateGeoCountries||{}).map(([name,data])=>[name,data.code]));
+  const sourceCache=new Map();
+  const SOURCE_CACHE_MS=120000;
+  const MAX_CANDIDATES=15;
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function get(url,ms=10000){
@@ -20,9 +31,16 @@
   }
   async function jsonSource(source,country){
     const url=source.url.replace('{country}',String(country||'').toLowerCase());
-    const response=await get(url,14000);
+    const response=await get(url,8500);
     if(!response.ok)throw Error(source.id+' HTTP '+response.status);
+    if(source.parser.startsWith('plain-')){
+      const body=await response.text();
+      const scheme=source.parser.slice(6);
+      return body.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
+        .map(line=>({ip:line.split(':')[0],port:Number(line.split(':')[1]),protocol:scheme}));
+    }
     const data=await response.json();
+    if(source.parser==='geonode')return Array.isArray(data?.data)?data.data:[];
     return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
   }
   function normalizeCandidate(raw,sourceId){
@@ -30,7 +48,13 @@
     let scheme=String(raw.protocol||'').toLowerCase();
     let host=String(raw.ip||raw.host||'').trim();
     let port=Number(raw.port);
-    if(sourceId==='proxifly'){
+    if(sourceId==='geonode'){
+      scheme=Array.isArray(raw.protocols)?String(raw.protocols.find(v=>['http','https','socks5'].includes(String(v).toLowerCase()))||'').toLowerCase():'';
+      host=String(raw.ip||'').trim();
+    }else if(sourceId.startsWith('plain-')){
+      scheme=sourceId.slice(6);
+      host=String(raw.ip||'').trim();
+    }else if(sourceId==='proxifly'){
       scheme=String(raw.protocol||'').toLowerCase();
       host=String(raw.ip||'').trim();
     }else if(sourceId==='proxio'){
@@ -61,9 +85,17 @@
   }
   async function candidates(countryCode,city,mode){
     const country=String(countryCode||'').toLowerCase();
-    const results=await Promise.allSettled(SOURCES.map(async source=>({
-      source,items:await jsonSource(source,country)
-    })));
+    const cacheKey=String(countryCode||'').toUpperCase();
+    const cached=sourceCache.get(cacheKey);
+    let results;
+    if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS){
+      results=cached.results;
+    }else{
+      results=await Promise.allSettled(SOURCES.map(async source=>({
+        source,items:await jsonSource(source,country)
+      })));
+      sourceCache.set(cacheKey,{at:Date.now(),results});
+    }
     const unique=new Map(),sourceStats=[];
     for(let i=0;i<results.length;i++){
       const result=results[i],source=SOURCES[i];
@@ -97,10 +129,10 @@
       const unknown=list.filter(item=>!norm(item.city));
       list=[...exact,...unknown];
     }
-    return {list:list.slice(0,100),sourceStats,total:unique.size};
+    return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
   async function lookup(url,kind){
-    const response=await get(url,6500);
+    const response=await get(url,4200);
     if(!response.ok)throw Error(kind+' HTTP '+response.status);
     const data=await response.json();
     const ip=data.ip||data.ip_address;
@@ -133,12 +165,12 @@
       mode:'fixed_servers',
       rules:{singleProxy:{scheme:proxy.scheme,host:proxy.host,port:proxy.port},bypassList:['<-loopback>']}
     },scope:'regular'});
-    await delay(350);
+    await delay(180);
   }
   async function restoreSnapshot(snapshot){
     if(snapshot?.value)await chrome.proxy.settings.set({value:snapshot.value,scope:'regular'});
     else await chrome.proxy.settings.clear({scope:'regular'});
-    await delay(150);
+    await delay(90);
   }
   async function rememberOriginal(saved){
     if(saved[ORIGINAL_KEY])return saved[ORIGINAL_KEY];
