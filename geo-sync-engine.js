@@ -78,7 +78,7 @@
       const previous=saved[ACTIVE_KEY];
       const previousMatches=previous&&previous.countryCode===target&&
         (s.mode==='automatic'||norm(previous.city)===norm(s.city));
-      if(s.mode!=='strict'&&previousMatches){await setProxy(previous.proxy);return {ok:false,status:'No new candidates. Kept the last verified matching connection.'};}
+      if(previousMatches){await setProxy(previous.proxy);return {ok:false,status:'No new candidates. Kept the last verified matching connection.'};}
       if(s.mode==='strict')return failClosed();
       await chrome.proxy.settings.clear({scope:'regular'});
       await chrome.storage.local.remove(ACTIVE_KEY);
