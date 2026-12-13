@@ -1,6 +1,6 @@
 /* AutoMate: independent MV3 automation sessions, one per browser tab. */
 'use strict';
-importScripts('smart-elements.js','recording-engine.js','workflow-schema.js','workflow-conditions.js',
+importScripts('geo-sync-engine.js','smart-elements.js','recording-engine.js','workflow-schema.js','workflow-conditions.js',
   'capabilities.js','workflow-templates.js','hub-store.js','checkpoint-service.js','element-recovery.js','workflow-engine.js');
 
 const DEFAULTS = Object.freeze({
