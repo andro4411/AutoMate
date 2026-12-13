@@ -26,22 +26,26 @@
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function get(url,ms=10000){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
-    try{return await fetch(url,{cache:'no-store',signal:controller.signal});}
-    finally{clearTimeout(timer);}
+    try{
+      const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+      return {response,cleanup:()=>clearTimeout(timer)};
+    }catch(error){clearTimeout(timer);throw error;}
   }
   async function jsonSource(source,country){
     const url=source.url.replace('{country}',String(country||'').toLowerCase());
-    const response=await get(url,8500);
-    if(!response.ok)throw Error(source.id+' HTTP '+response.status);
-    if(source.parser.startsWith('plain-')){
-      const body=await response.text();
-      const scheme=source.parser.slice(6);
-      return body.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
-        .map(line=>({ip:line.split(':')[0],port:Number(line.split(':')[1]),protocol:scheme}));
-    }
-    const data=await response.json();
-    if(source.parser==='geonode')return Array.isArray(data?.data)?data.data:[];
-    return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
+    const {response,cleanup}=await get(url,8500);
+    try{
+      if(!response.ok)throw Error(source.id+' HTTP '+response.status);
+      if(source.parser.startsWith('plain-')){
+        const body=await response.text();
+        const scheme=source.parser.slice(6);
+        return body.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
+          .map(line=>({ip:line.split(':')[0],port:Number(line.split(':')[1]),protocol:scheme}));
+      }
+      const data=await response.json();
+      if(source.parser==='geonode')return Array.isArray(data?.data)?data.data:[];
+      return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
+    }finally{cleanup();}
   }
   function normalizeCandidate(raw,sourceId){
     if(!raw||typeof raw!=='object')return null;
@@ -67,7 +71,7 @@
     }
     if(!['http','https','socks5'].includes(scheme)||!host||!Number.isInteger(port)||port<1||port>65535)return null;
     if(/[\s/@]/.test(host)||host.includes(':'))return null;
-    let countryCode=String(raw.country_code||raw.code||raw.country||'').trim().toUpperCase();
+    let countryCode=String(raw.country_code||raw.code||raw.country||raw.geolocation?.country||'').trim().toUpperCase();
     if(countryCode.length!==2){
       const match=Object.entries(CODES).find(([name])=>name.toUpperCase()===countryCode);
       countryCode=match?match[1]:'';
@@ -135,13 +139,15 @@
     return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
   async function lookup(url,kind){
-    const response=await get(url,4200);
-    if(!response.ok)throw Error(kind+' HTTP '+response.status);
-    const data=await response.json();
-    const ip=data.ip||data.ip_address;
-    const code=data.country_code||data.country_code2;
-    if(!ip||!code)throw Error(kind+' returned incomplete IP data');
-    return {provider:kind,ip:String(ip),countryCode:String(code).toUpperCase(),city:String(data.city||'').trim()};
+    const {response,cleanup}=await get(url,4200);
+    try{
+      if(!response.ok)throw Error(kind+' HTTP '+response.status);
+      const data=await response.json();
+      const ip=data.ip||data.ip_address;
+      const code=data.country_code||data.country_code2;
+      if(!ip||!code)throw Error(kind+' returned incomplete IP data');
+      return {provider:kind,ip:String(ip),countryCode:String(code).toUpperCase(),city:String(data.city||'').trim()};
+    }finally{cleanup();}
   }
   async function exitInfo(){
     const settled=await Promise.allSettled([
@@ -171,8 +177,9 @@
     await delay(180);
   }
   async function restoreSnapshot(snapshot){
-    if(snapshot?.value)await chrome.proxy.settings.set({value:snapshot.value,scope:'regular'});
-    else await chrome.proxy.settings.clear({scope:'regular'});
+    if(!snapshot?.value||typeof snapshot.value!=='object'||typeof snapshot.value.mode!=='string')
+      throw Error('The saved original proxy configuration is missing or invalid. Browser proxy settings were not changed.');
+    await chrome.proxy.settings.set({value:snapshot.value,scope:'regular'});
     await delay(90);
   }
   async function rememberOriginal(saved){
@@ -183,9 +190,14 @@
     return original;
   }
   async function restore(){
+    operationGeneration++;
+    if(applyPromise){
+      try{await applyPromise;}catch(_){}
+    }
     const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY]);
-    if(saved[ORIGINAL_KEY])await restoreSnapshot(saved[ORIGINAL_KEY]);
-    else await chrome.proxy.settings.clear({scope:'regular'});
+    if(!saved[ORIGINAL_KEY])
+      throw Error('Geo Sync has no saved original proxy configuration. Nothing was cleared or changed.');
+    await restoreSnapshot(saved[ORIGINAL_KEY]);
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY]);
     return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
   }
@@ -215,10 +227,12 @@
     if(mode==='automatic')return {ok:false,countryFallback:record,reason:'Correct country; preferred city not confirmed'};
     return {ok:false,reason:'Selected city not confirmed'};
   }
-  let applying=false;
+  let applying=false,applyPromise=null,operationGeneration=0;
   async function apply(){
     if(applying)throw Error('Geo Sync is already checking a proxy for this browser profile.');
     applying=true;
+    const generation=++operationGeneration;
+    const run=(async()=>{
     let operationSnapshot=null;
     try{
       const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY]),settings=saved[KEY]||{};
@@ -241,6 +255,7 @@
       for(const item of pool.list){
         checked++;
         const tested=await testCandidate(item,target,settings.city,baseline.ip,settings.mode,operationSnapshot);
+        if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
         if(tested.ok){selected=tested.record;break;}
         if(tested.countryFallback&&!countryFallback)countryFallback=tested.countryFallback;
       }
@@ -248,6 +263,7 @@
       if(!selected){
         return {ok:false,checked,status:'No proxy was verified for '+settings.city+', '+settings.country+'. No other location was selected, and the existing browser connection was left unchanged.',sources:pool.sourceStats};
       }
+      if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
       try{
         await setProxy(selected.proxy);
         const finalExit=await exitInfo();
@@ -272,7 +288,11 @@
         try{await restoreSnapshot(operationSnapshot);}catch(_){}
         throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
       }
-    }finally{applying=false;}
+    }
+    })();
+    applyPromise=run;
+    try{return await run;}
+    finally{applying=false;applyPromise=null;}
   }
   globalThis.AutoMateGeoSync={
     apply,restore,
