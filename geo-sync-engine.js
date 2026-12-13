@@ -9,22 +9,15 @@
     {id:'Proxifly SOCKS5 JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.json',parser:'proxifly'},
     {id:'Proxio metadata list',url:'https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json',parser:'proxio'},
     {id:'Proxmint checked list',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'},
-    {id:'GeoNode live API',url:'https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc',parser:'geonode'},
-    {id:'TheSpeedX HTTP list',url:'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt',parser:'plain-http'},
-    {id:'TheSpeedX SOCKS5 list',url:'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt',parser:'plain-socks5'},
-    {id:'Monosans HTTP list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt',parser:'plain-http'},
-    {id:'Monosans HTTPS list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/https.txt',parser:'plain-https'},
-    {id:'Monosans SOCKS5 list',url:'https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt',parser:'plain-socks5'},
-    {id:'Clarketm proxy list',url:'https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt',parser:'plain-http'},
-    {id:'Hookzof SOCKS5 list',url:'https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt',parser:'plain-socks5'}
+    {id:'GeoNode live API',url:'https://proxylist.geonode.com/api/proxy-list?limit=300&page=1&sort_by=lastChecked&sort_type=desc',parser:'geonode'}
   ];
-  const CODES={"Germany":"DE","Georgia":"GE","United Kingdom":"GB","France":"FR","United States":"US","Netherlands":"NL","Poland":"PL","Ukraine":"UA","Israel":"IL","Canada":"CA","Japan":"JP","Turkey":"TR","Australia":"AU","Austria":"AT","Belgium":"BE","Brazil":"BR","Bulgaria":"BG","Chile":"CL","China":"CN","Colombia":"CO","Croatia":"HR","Czechia":"CZ","Denmark":"DK","Egypt":"EG","Estonia":"EE","Finland":"FI","Greece":"GR","Hong Kong":"HK","Hungary":"HU","Iceland":"IS","India":"IN","Indonesia":"ID","Ireland":"IE","Italy":"IT","Kazakhstan":"KZ","Latvia":"LV","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Morocco":"MA","Nepal":"NP","New Zealand":"NZ","Norway":"NO","Pakistan":"PK","Philippines":"PH","Portugal":"PT","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Taiwan":"TW","Thailand":"TH","United Arab Emirates":"AE","Vietnam":"VN","Argentina":"AR","Peru":"PE","Qatar":"QA","Bangladesh":"BD","Kenya":"KE","Nigeria":"NG","Ghana":"GH","Ethiopia":"ET","Armenia":"AM","Azerbaijan":"AZ","Albania":"AL","Bosnia and Herzegovina":"BA","Montenegro":"ME","North Macedonia":"MK","Belarus":"BY","Cyprus":"CY","Malta":"MT","Tunisia":"TN","Algeria":"DZ","Uruguay":"UY","Costa Rica":"CR","Panama":"PA","Dominican Republic":"DO","Ecuador":"EC","Paraguay":"PY","Bolivia":"BO","Jamaica":"JM","Lebanon":"LB","Jordan":"JO","Iraq":"IQ","Iran":"IR","Cambodia":"KH","Laos":"LA","Sri Lanka":"LK","Mongolia":"MN","Uzbekistan":"UZ","Kyrgyzstan":"KG","Tajikistan":"TJ","Turkmenistan":"TM","Afghanistan":"AF"};
+  const CODES={"Germany":"DE","Georgia":"GE","United Kingdom":"GB","United States":"US","South Korea":"KR"};
   const sourceCache=new Map();
-  const SOURCE_CACHE_MS=120000;
-  const MAX_CANDIDATES=15;
+  const SOURCE_CACHE_MS=180000;
+  const MAX_CANDIDATES=5;
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function get(url,ms=10000){
+  async function get(url,ms=4500){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
     try{
       const response=await fetch(url,{cache:'no-store',signal:controller.signal});
@@ -33,7 +26,7 @@
   }
   async function jsonSource(source,country){
     const url=source.url.replace('{country}',String(country||'').toLowerCase());
-    const {response,cleanup}=await get(url,8500);
+    const {response,cleanup}=await get(url,4500);
     try{
       if(!response.ok)throw Error(source.id+' HTTP '+response.status);
       if(source.parser.startsWith('plain-')){
@@ -47,7 +40,7 @@
       return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
     }finally{cleanup();}
   }
-  function normalizeCandidate(raw,sourceId){
+  function normalizeCandidate(raw,sourceId,requestedCountryCode){
     if(!raw||typeof raw!=='object')return null;
     let scheme=String(raw.protocol||'').toLowerCase();
     let host=String(raw.ip||raw.host||'').trim();
@@ -76,6 +69,7 @@
       const match=Object.entries(CODES).find(([name])=>name.toUpperCase()===countryCode);
       countryCode=match?match[1]:'';
     }
+    if(!countryCode&&sourceId==='proxyscrape')countryCode=String(requestedCountryCode||'').toUpperCase();
     const city=String(raw.city||raw.geolocation?.city||'').trim();
     const latency=Number(raw.latency_ms??raw.latencyMs??(Number(raw.latency_s)*1000));
     const uptime=Number(raw.uptime_percent??raw.uptimePct??(Number(raw.uptime)*100));
@@ -109,8 +103,8 @@
       }
       sourceStats.push({source:source.id,ok:true,count:result.value.items.length});
       for(const raw of result.value.items){
-        const item=normalizeCandidate(raw,source.parser);
-        if(!item||item.countryCode&&item.countryCode!==String(countryCode).toUpperCase())continue;
+        const item=normalizeCandidate(raw,source.parser,countryCode);
+        if(!item||item.countryCode!==String(countryCode).toUpperCase())continue;
         const key=item.proxy.scheme+'://'+item.proxy.host+':'+item.proxy.port;
         const existing=unique.get(key);
         if(!existing||((item.score||0)>(existing.score||0)))unique.set(key,item);
@@ -139,7 +133,7 @@
     return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
   async function lookup(url,kind){
-    const {response,cleanup}=await get(url,4200);
+    const {response,cleanup}=await get(url,2600);
     try{
       if(!response.ok)throw Error(kind+' HTTP '+response.status);
       const data=await response.json();
