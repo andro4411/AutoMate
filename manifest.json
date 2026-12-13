@@ -42,6 +42,7 @@
   "host_permissions": [
     "https://raw.githubusercontent.com/*",
     "https://ipapi.co/*",
-    "https://ipwho.is/*"
+    "https://ipwho.is/*",
+    "https://cdn.jsdelivr.net/*"
   ]
 }
