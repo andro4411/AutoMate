@@ -38,10 +38,9 @@
         <div class="geo-sync-field"><label for="geoCity">Preferred city</label><select id="geoCity"></select></div>
         <div class="geo-sync-mode-heading">Connection mode</div>
         <div class="geo-sync-mode-list">
-          <label class="geo-sync-mode"><input type="radio" name="geoModePreview" value="strict" checked disabled><span><strong>Strict</strong><small>Only the selected city. Never silently switch location.</small></span></label>
-          <label class="geo-sync-mode"><input type="radio" name="geoModePreview" value="automatic" disabled><span><strong>Automatic</strong><small>Try the selected city, then other cities in the same country.</small></span></label>
-          <label class="geo-sync-mode"><input type="radio" name="geoModePreview" value="manual" disabled><span><strong>Manual</strong><small>Ask before changing the active connection.</small></span></label>
-          <select id="geoMode" aria-label="Connection mode"><option value="strict">Strict</option><option value="automatic">Automatic</option><option value="manual">Manual</option></select>
+          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="strict" checked><span><strong>Strict</strong><small>Only the selected city. Never silently switch location.</small></span></label>
+          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="automatic"><span><strong>Automatic</strong><small>Try the selected city, then other cities in the same country.</small></span></label>
+          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="manual"><span><strong>Manual</strong><small>Ask before changing the active connection.</small></span></label>
         </div>
         <div class="geo-sync-location"><span>Selected location</span><strong id="geoSelectedLocation">Germany · Berlin</strong><small id="geoModeDescription"></small></div>
         <div class="geo-sync-engine-note"><strong>Network engines</strong><p>Settings are saved locally for this Chrome profile. Automatic VPN and proxy discovery and connection engines are not active yet; this panel does not claim that a server is connected.</p></div>
