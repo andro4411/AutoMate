@@ -879,7 +879,7 @@
     'Find and connect proxy':'Найти и подключить прокси',
     'Restore previous proxy':'Восстановить прежний прокси',
     'Connection status':'Состояние подключения',
-    'Proxy engine is ready. VPN is detected through the final exit IP but is not controlled by this extension.':'Прокси-модуль готов. VPN определяется по конечному IP, но не управляется этим расширением.',
+    'Proxy engine is ready. Geo Sync verifies the final public exit IP; it does not control a VPN client.':'Прокси-модуль готов. Geo Sync проверяет конечный публичный IP, но не управляет VPN-клиентом.',
     'Searching public proxy sources and verifying exit location…':'Поиск публичных прокси и проверка местоположения выходного IP…',
     'Only HTTPS and SOCKS5 candidates are used.':'Используются только варианты HTTPS и SOCKS5.',
     'Geo Sync is off. Browser proxy settings have been released.':'Geo Sync выключен. Управление настройками прокси браузера снято.',
