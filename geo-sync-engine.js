@@ -195,8 +195,10 @@
       try{await applyPromise;}catch(_){}
     }
     const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY]);
-    if(!saved[ORIGINAL_KEY])
-      throw Error('Geo Sync has no saved original proxy configuration. Nothing was cleared or changed.');
+    if(!saved[ORIGINAL_KEY]){
+      if(saved[ACTIVE_KEY])throw Error('Geo Sync has an active proxy but no valid original snapshot. Browser proxy settings were left untouched.');
+      return {ok:true,status:'No Geo Sync proxy was active; browser proxy settings were left unchanged.'};
+    }
     await restoreSnapshot(saved[ORIGINAL_KEY]);
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY]);
     return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
@@ -288,6 +290,8 @@
         try{await restoreSnapshot(operationSnapshot);}catch(_){}
         throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
       }
+    }catch(error){
+      throw error;
     }
     })();
     applyPromise=run;
