@@ -276,6 +276,8 @@ function render(){if(!config || !state)return;
     const selected=b.dataset.mode===config.mode;
     b.classList.toggle('active',selected);b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;
   });
+  const geoOpen=!!document.getElementById('geoSyncPane')&&!document.getElementById('geoSyncPane').hidden;
+  if(geoOpen)modeBtns.forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false');b.tabIndex=-1;});
   const isSequence=config.mode==='sequence',isScroll=config.mode==='scroll',isRefresh=config.mode==='refresh';
   const matchesRefreshSession=(state.mode||state.config?.mode)==='refresh';
   const visibleStateError=isRefresh&&!matchesRefreshSession?'':state.error||'';
