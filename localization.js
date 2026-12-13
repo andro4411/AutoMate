@@ -885,7 +885,7 @@
     'Geo Sync is off. Browser proxy settings have been released.':'Geo Sync выключен. Управление настройками прокси браузера снято.',
     'Turn on Geo Sync before connecting.':'Сначала включите Geo Sync.',
     'No verified matching proxy. Direct traffic is blocked in this browser profile.':'Подходящий проверенный прокси не найден. Прямой трафик этого профиля заблокирован.',
-    'Previous browser proxy settings restored.':'Прежние настройки прокси браузера восстановлены.'
+    'Previous browser proxy settings restored.':'Прежние настройки прокси браузера восстановлены.',
     'Country':'Страна',
     'Preferred city':'Предпочитаемый город',
     'Connection mode':'Режим подключения',
