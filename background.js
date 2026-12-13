@@ -1822,6 +1822,12 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'GEO_SYNC_APPLY':
         if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
         return AutoMateGeoSync.apply();
+      case 'GEO_SYNC_COMMIT':
+        if(!isExtensionUiSender(sender))throw new Error('Confirm a verified Geo Sync proxy from the AutoMate popup.');
+        return AutoMateGeoSync.commitPrepared();
+      case 'GEO_SYNC_CANCEL':
+        if(!isExtensionUiSender(sender))throw new Error('Cancel a prepared Geo Sync proxy from the AutoMate popup.');
+        return AutoMateGeoSync.cancelPrepared();
       case 'GEO_SYNC_RESTORE':
         if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
         return AutoMateGeoSync.restore();
