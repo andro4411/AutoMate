@@ -574,3 +574,10 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .geo-sync-disabled { padding:16px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--muted); font-size:11px; line-height:1.5; }
 .geo-sync-save-status { padding:9px 2px; color:var(--muted); font-size:9px; }
 #geoSyncTab { white-space:nowrap; }
+
+/* Geo Sync live proxy controls */
+.geo-sync-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.geo-sync-actions button{min-height:34px;padding:7px 11px;font-size:10.5px}
+.geo-sync-actions .primary-button{background:var(--accent);border-color:var(--accent);color:#fff}
+.geo-sync-actions button:disabled{opacity:.55;cursor:wait}
+.geo-sync-engine-note small{display:block;margin-top:6px;color:var(--muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
