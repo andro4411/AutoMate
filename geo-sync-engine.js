@@ -308,7 +308,7 @@
       if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
       if(settings.mode==='manual'){
         const prepared={record:selected,target,city:settings.city,snapshot:operationSnapshot,
-          hadActiveProxy,preparedAt:Date.now()};
+          hadActiveProxy:hasActiveProxy,preparedAt:Date.now()};
         await chrome.storage.local.set({[PREPARED_KEY]:prepared});
         return {ok:true,prepared:true,checked,record:selected,
           status:'A proxy passed the live checks. Your browser route has not been changed; confirm to connect.',
