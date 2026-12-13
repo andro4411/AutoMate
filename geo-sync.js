@@ -47,11 +47,25 @@
   let connectPromise=null,reapplyPending=false;
   async function connect() {
     if(connectPromise){reapplyPending=true;return connectPromise;}
-    if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and may change this profile’s route after verification. Continue?')) return;
     const button=$('geoFindConnect'); button.disabled=true;
     connectionStatus('Searching public proxy sources and verifying exit location…','Checking multiple public lists; the selected city must still pass live IP verification.');
     connectPromise=(async()=>{
-      try { showResult(await request('GEO_SYNC_APPLY')); }
+      try {
+        let result=await request('GEO_SYNC_APPLY');
+        if(result.prepared){
+          const record=result.record;
+          const details='Verified exit IP: '+record.ip+' · '+record.countryCode+' · '+(record.city||'City unknown')+' · '+record.proxy.scheme.toUpperCase();
+          connectionStatus('A proxy passed live verification.',details);
+          const accepted=confirm('A proxy has passed the live IP and city checks.\n\n'+details+'\n\nConnect this browser profile through this proxy?');
+          if(accepted) result=await request('GEO_SYNC_COMMIT');
+          else {
+            result=await request('GEO_SYNC_CANCEL');
+            connectionStatus('Connection cancelled. The existing browser route was left unchanged.',result.status);
+            return;
+          }
+        }
+        showResult(result);
+      }
       catch(error){connectionStatus('Connection failed: '+error.message);}
       finally{button.disabled=false;}
     })();
@@ -82,7 +96,7 @@
     const descriptions = {
       strict: 'Use only the selected city. If no verified matching route is available, do not silently switch to another location.',
       automatic: 'Prefer the selected city. If it has no eligible server, search other cities in the selected country only.',
-      manual: 'Ask before starting a verified connection attempt. The browser route is changed only after a candidate passes live checks.'
+      manual: 'Verify a proxy first, then ask before changing this browser profile’s route.'
     };
     text('geoModeDescription', descriptions[settings.mode]);
   }
