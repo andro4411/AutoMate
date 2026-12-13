@@ -19,7 +19,7 @@
     let last;
     for(const url of ['https://ipapi.co/json/','https://ipwho.is/']){
       try{
-        const r=await get(url,7000);if(!r.ok)throw Error('IP lookup HTTP '+r.status);
+        const r=await get(url,5000);if(!r.ok)throw Error('IP lookup HTTP '+r.status);
         const d=await r.json(),ip=d.ip||d.ip_address,cc=d.country_code||d.country_code2;
         if(ip&&cc)return {ip,countryCode:String(cc).toUpperCase(),city:d.city||'',region:d.region||d.region_name||''};
         throw Error('Incomplete IP location response');
@@ -52,7 +52,7 @@
       for(const line of result.value.split(/\r?\n/)){const p=parse(line);if(p)unique.set(p.scheme+'://'+p.host+':'+p.port,p);}
     const list=[...unique.values()];
     for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
-    return list.slice(0,25);
+    return list.slice(0,18);
   }
   async function setProxy(p){
     await chrome.proxy.settings.set({value:{mode:'fixed_servers',rules:{singleProxy:{scheme:p.scheme,host:p.host,port:p.port},bypassList:['<-loopback>']}},scope:'regular'});
