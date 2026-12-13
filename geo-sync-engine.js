@@ -190,6 +190,7 @@
     const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY]);
     if(!saved[ORIGINAL_KEY]){
       if(saved[ACTIVE_KEY])throw Error('Geo Sync has an active proxy but no valid original snapshot. Browser proxy settings were left untouched.');
+      await chrome.storage.local.remove(PREPARED_KEY);
       return {ok:true,status:'No Geo Sync proxy was active; browser proxy settings were left unchanged.'};
     }
     await restoreSnapshot(saved[ORIGINAL_KEY]);
