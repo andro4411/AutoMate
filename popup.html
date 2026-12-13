@@ -43,7 +43,11 @@
           <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="manual"><span><strong>Manual</strong><small>Ask before changing the active connection.</small></span></label>
         </div>
         <div class="geo-sync-location"><span>Selected location</span><strong id="geoSelectedLocation">Germany · Berlin</strong><small id="geoModeDescription"></small></div>
-        <div class="geo-sync-engine-note"><strong>Network engines</strong><p>Settings are saved locally for this Chrome profile. Automatic VPN and proxy discovery and connection engines are not active yet; this panel does not claim that a server is connected.</p></div>
+        <div class="geo-sync-actions">
+          <button id="geoFindConnect" class="primary-button" type="button">Find and connect proxy</button>
+          <button id="geoRestoreProxy" class="outline-button" type="button">Restore previous proxy</button>
+        </div>
+        <div class="geo-sync-engine-note"><strong>Connection status</strong><p id="geoConnectionStatus" role="status" aria-live="polite">Proxy engine is ready. VPN is detected through the final exit IP but is not controlled by this extension.</p><small id="geoConnectionDetails"></small></div>
       </div>
       <div id="geoDisabledNote" class="geo-sync-disabled" hidden>Geo Sync is off. Your other AutoMate features continue to work.</div>
       <div id="geoSaveStatus" class="geo-sync-save-status" role="status" aria-live="polite">Saved automatically in this Chrome profile</div>
