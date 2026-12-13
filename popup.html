@@ -28,7 +28,7 @@
     <section id="geoSyncPane" class="geo-sync-pane" role="tabpanel" aria-labelledby="geoSyncTab" hidden>
       <div class="pane-heading"><span class="pane-icon" aria-hidden="true">◎</span><div><h1>Geo Sync</h1><p>Independent geographic settings for this Chrome profile.</p></div></div>
       <div class="geo-sync-enable-card">
-        <div><strong>Geo Sync</strong><small>Automatically match VPN and proxy location.</small></div>
+        <div><strong>Geo Sync</strong><small>Automatically find and verify a proxy for this browser profile.</small></div>
         <label class="switch"><input id="geoEnabled" type="checkbox" aria-label="Enable Geo Sync"><span class="switch-track"></span></label>
       </div>
       <div id="geoControls">
@@ -47,7 +47,7 @@
           <button id="geoFindConnect" class="primary-button" type="button">Find and connect proxy</button>
           <button id="geoRestoreProxy" class="outline-button" type="button">Restore previous proxy</button>
         </div>
-        <div class="geo-sync-engine-note"><strong>Connection status</strong><p id="geoConnectionStatus" role="status" aria-live="polite">Proxy engine is ready. Geo Sync verifies the final public exit IP; it does not control a VPN client.</p><small id="geoConnectionDetails"></small></div>
+        <div class="geo-sync-engine-note"><strong>Connection status</strong><p id="geoConnectionStatus" role="status" aria-live="polite">Proxy engine can verify and configure this browser profile. VPN control is not installed yet.</p><small id="geoConnectionDetails"></small></div>
       </div>
       <div id="geoDisabledNote" class="geo-sync-disabled" hidden>Geo Sync is off. Your other AutoMate features continue to work.</div>
       <div id="geoSaveStatus" class="geo-sync-save-status" role="status" aria-live="polite">Saved automatically in this Chrome profile</div>
