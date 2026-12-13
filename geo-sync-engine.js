@@ -2,7 +2,6 @@
 'use strict';
 (() => {
   const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy';
-  const FAIL_CLOSED={mode:'fixed_servers',rules:{singleProxy:{scheme:'http',host:'127.0.0.1',port:9},bypassList:['<-loopback>']}};
   const SOURCES=[
     {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape'},
     {id:'Proxifly HTTP JSON',url:'https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.json',parser:'proxifly'},
@@ -155,10 +154,6 @@
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY]);
     return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
   }
-  async function failClosed(){
-    await chrome.proxy.settings.set({value:FAIL_CLOSED,scope:'regular'});
-    return {ok:false,status:'No verified route matched the selected location. Direct browser traffic is blocked by the strict-mode fallback.'};
-  }
   function cityMatches(actual,wanted){return !!norm(actual)&&norm(actual)===norm(wanted);}
   async function testCandidate(item,target,city,baselineIp,mode,operationSnapshot){
     let exit=null,error=null;
@@ -198,13 +193,11 @@
       let baseline;
       try{baseline=await exitInfo();}
       catch(error){
-        if(settings.mode==='strict')return await failClosed();
-        throw Error('Could not verify the current public IP before testing proxies: '+error.message);
+        throw Error('Could not verify the current public IP before testing proxies. The existing browser connection was left unchanged: '+error.message);
       }
       const pool=await candidates(target,settings.city,settings.mode);
       if(!pool.list.length){
-        if(settings.mode==='strict')return await failClosed();
-        return {ok:false,status:'No usable candidates were returned. The current browser proxy configuration was left unchanged.',sources:pool.sourceStats};
+        return {ok:false,status:'No usable proxy candidates were found for the selected country. The existing browser connection was left unchanged.',sources:pool.sourceStats};
       }
       let checked=0,countryFallback=null,selected=null;
       for(const item of pool.list){
@@ -215,8 +208,7 @@
       }
       if(!selected&&settings.mode==='automatic'&&countryFallback)selected=countryFallback;
       if(!selected){
-        if(settings.mode==='strict')return await failClosed();
-        return {ok:false,checked,status:'No proxy passed verification. The previous browser proxy configuration was kept.',sources:pool.sourceStats};
+        return {ok:false,checked,status:'No proxy was verified for '+settings.city+', '+settings.country+'. No other location was selected, and the existing browser connection was left unchanged.',sources:pool.sourceStats};
       }
       try{
         await setProxy(selected.proxy);
@@ -225,8 +217,7 @@
         if(finalExit.ip!==selected.ip||finalExit.countryCode!==target||
           (settings.mode!=='automatic'&&!finalCity)){
           await restoreSnapshot(operationSnapshot);
-          if(settings.mode==='strict')return await failClosed();
-          return {ok:false,checked,status:'The final connection check did not match the selected location. Previous proxy settings were restored.'};
+          return {ok:false,checked,status:'The final connection check did not match '+settings.city+', '+settings.country+'. Previous proxy settings were restored; no alternate location was used.'};
         }
         selected.ip=finalExit.ip;
         selected.city=finalExit.city||selected.city;
@@ -241,8 +232,7 @@
         return {ok:true,checked,record:selected,status,sources:pool.sourceStats,candidateCount:pool.total};
       }catch(error){
         try{await restoreSnapshot(operationSnapshot);}catch(_){}
-        if(settings.mode==='strict')return await failClosed();
-        throw Error('Final proxy verification failed: '+error.message);
+        throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
       }
     }finally{applying=false;}
   }
