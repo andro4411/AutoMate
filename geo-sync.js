@@ -3,11 +3,11 @@
   const KEY = 'geoSyncSettings';
   const defaults = { enabled: false, country: 'Germany', city: 'Frankfurt', mode: 'strict' };
   const countries = Object.fromEntries([
-    ["Germany","DE","Berlin|Frankfurt|Munich|Hamburg|Düsseldorf|Cologne|Stuttgart|Leipzig"],
-    ["Georgia","GE","Tbilisi|Batumi|Kutaisi"],
-    ["United Kingdom","GB","London|Manchester|Birmingham|Edinburgh|Glasgow|Liverpool|Bristol|Leeds"],
+    ["Germany","DE","Berlin|Frankfurt|Munich|Hamburg|Düsseldorf"],
+    ["Georgia","GE","Tbilisi|Batumi"],
+    ["United Kingdom","GB","London|Manchester|Birmingham|Glasgow|Bristol|Leeds"],
     ["United States","US","New York|Los Angeles|Chicago|Miami|Seattle|San Francisco|Washington|Dallas|Houston|Atlanta|Boston|Denver"],
-    ["South Korea","KR","Seoul|Busan|Incheon|Daegu|Daejeon"]
+    ["South Korea","KR","Seoul|Busan|Incheon|Chuncheon"]
   ].map(([label,code,cityList])=>[label,{label,code,cities:cityList.split('|').map(city=>[city,city])}]));
   globalThis.AutoMateGeoCountries = countries;
   const $ = id => document.getElementById(id);
