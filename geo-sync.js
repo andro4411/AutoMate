@@ -34,6 +34,31 @@
     if(!list.some(([value])=>value===settings.city)) settings.city=list[0]?.[0] || '';
     select.value=settings.city;
   }
+  function connectionStatus(message,details='') { text('geoConnectionStatus',message); text('geoConnectionDetails',details); }
+  async function request(type) {
+    const result=await chrome.runtime.sendMessage({type});
+    if(!result) throw new Error('Geo Sync engine did not respond.');
+    if(result.error) throw new Error(result.error);
+    return result;
+  }
+  function showResult(result) {
+    connectionStatus(result.status||'Geo Sync operation finished.',result.record
+      ? 'Exit IP: '+result.record.ip+' · '+result.record.countryCode+' · '+(result.record.city||'City unknown')+' · '+result.record.proxy.scheme.toUpperCase()
+      : '');
+  }
+  async function connect() {
+    const button=$('geoFindConnect'); button.disabled=true;
+    connectionStatus('Searching public proxy sources and verifying exit location…','Only HTTPS and SOCKS5 candidates are used.');
+    try { showResult(await request('GEO_SYNC_APPLY')); }
+    catch(error){connectionStatus('Connection failed: '+error.message);}
+    finally{button.disabled=false;}
+  }
+  async function restore() {
+    const button=$('geoRestoreProxy'); button.disabled=true;
+    try { showResult(await request('GEO_SYNC_RESTORE')); }
+    catch(error){connectionStatus('Could not restore proxy: '+error.message);}
+    finally{button.disabled=false;}
+  }
   function render() {
     $('geoEnabled').checked=!!settings.enabled;
     $('geoCountry').value=settings.country;
@@ -63,13 +88,20 @@
       button.setAttribute('aria-selected',String(!open && button.classList.contains('active')));
     });
   }
-  tab.addEventListener('click',()=>setView(pane.hidden));
+  $('geoFindConnect').addEventListener('click',connect);\n  $('geoRestoreProxy').addEventListener('click',restore);\n  tab.addEventListener('click',()=>setView(pane.hidden));
   document.querySelectorAll('[data-mode]').forEach(button=>{
     button.addEventListener('click',()=>setView(false));
   });
   $('geoEnabled').addEventListener('change',async event=>{
     settings.enabled=event.target.checked;
     await save();
+    if(settings.enabled) {
+      if(settings.mode==='manual'&&!confirm('Geo Sync will test public proxies and may change this profile’s network route. Continue?')) return;
+      await connect();
+    } else {
+      await restore();
+      connectionStatus('Geo Sync is off. Browser proxy settings have been released.');
+    }
   });
   $('geoCountry').addEventListener('change',async event=>{
     settings.country=event.target.value;
