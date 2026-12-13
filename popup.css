@@ -546,3 +546,31 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 /* Script library import/export controls */
 #scriptImportFile { display:none !important; }
 
+
+
+/* Geo Sync profile settings */
+.settings { position: relative; }
+.geo-sync-pane { position: absolute; z-index: 8; inset: 0; overflow-y: auto; padding: 0 8px 12px 0; background: var(--canvas); }
+.geo-sync-enable-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px; margin:5px 0 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.geo-sync-enable-card > div { display:flex; flex-direction:column; gap:4px; }
+.geo-sync-enable-card strong { font-size:12px; }
+.geo-sync-enable-card small,.geo-sync-mode small,.geo-sync-engine-note p,.geo-sync-location small { color:var(--muted); font-size:10px; line-height:1.45; }
+.geo-sync-field { display:grid; grid-template-columns:130px minmax(0,1fr); align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); }
+.geo-sync-field label,.geo-sync-mode-heading { font-size:11px; font-weight:650; }
+.geo-sync-field select,.geo-sync-mode-list > select { width:100%; }
+.geo-sync-mode-heading { margin:14px 0 7px; }
+.geo-sync-mode-list { display:grid; gap:7px; }
+.geo-sync-mode { display:flex; align-items:flex-start; gap:9px; padding:10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
+.geo-sync-mode input { width:14px; height:14px; flex:none; margin:2px 0 0; }
+.geo-sync-mode span { display:flex; flex-direction:column; gap:3px; }
+.geo-sync-mode strong { font-size:11px; }
+.geo-sync-mode-list > select { margin-top:3px; }
+.geo-sync-location { display:flex; flex-direction:column; gap:5px; padding:12px; margin-top:12px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); }
+.geo-sync-location span { color:var(--muted); font-size:10px; }
+.geo-sync-location strong { font-size:14px; }
+.geo-sync-engine-note { padding:11px 12px; margin-top:10px; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
+.geo-sync-engine-note strong { font-size:11px; }
+.geo-sync-engine-note p { margin:5px 0 0; }
+.geo-sync-disabled { padding:16px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--muted); font-size:11px; line-height:1.5; }
+.geo-sync-save-status { padding:9px 2px; color:var(--muted); font-size:9px; }
+#geoSyncTab { white-space:nowrap; }
