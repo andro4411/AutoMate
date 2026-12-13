@@ -18,7 +18,7 @@
     {id:'Clarketm proxy list',url:'https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt',parser:'plain-http'},
     {id:'Hookzof SOCKS5 list',url:'https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt',parser:'plain-socks5'}
   ];
-  const CODES=Object.fromEntries(Object.entries(globalThis.AutoMateGeoCountries||{}).map(([name,data])=>[name,data.code]));
+  const CODES={"Germany":"DE","Georgia":"GE","United Kingdom":"GB","France":"FR","United States":"US","Netherlands":"NL","Poland":"PL","Ukraine":"UA","Israel":"IL","Canada":"CA","Japan":"JP","Turkey":"TR","Australia":"AU","Austria":"AT","Belgium":"BE","Brazil":"BR","Bulgaria":"BG","Chile":"CL","China":"CN","Colombia":"CO","Croatia":"HR","Czechia":"CZ","Denmark":"DK","Egypt":"EG","Estonia":"EE","Finland":"FI","Greece":"GR","Hong Kong":"HK","Hungary":"HU","Iceland":"IS","India":"IN","Indonesia":"ID","Ireland":"IE","Italy":"IT","Kazakhstan":"KZ","Latvia":"LV","Lithuania":"LT","Luxembourg":"LU","Malaysia":"MY","Mexico":"MX","Moldova":"MD","Morocco":"MA","Nepal":"NP","New Zealand":"NZ","Norway":"NO","Pakistan":"PK","Philippines":"PH","Portugal":"PT","Romania":"RO","Russia":"RU","Saudi Arabia":"SA","Serbia":"RS","Singapore":"SG","Slovakia":"SK","Slovenia":"SI","South Africa":"ZA","South Korea":"KR","Spain":"ES","Sweden":"SE","Switzerland":"CH","Taiwan":"TW","Thailand":"TH","United Arab Emirates":"AE","Vietnam":"VN","Argentina":"AR","Peru":"PE","Qatar":"QA","Bangladesh":"BD","Kenya":"KE","Nigeria":"NG","Ghana":"GH","Ethiopia":"ET","Armenia":"AM","Azerbaijan":"AZ","Albania":"AL","Bosnia and Herzegovina":"BA","Montenegro":"ME","North Macedonia":"MK","Belarus":"BY","Cyprus":"CY","Malta":"MT","Tunisia":"TN","Algeria":"DZ","Uruguay":"UY","Costa Rica":"CR","Panama":"PA","Dominican Republic":"DO","Ecuador":"EC","Paraguay":"PY","Bolivia":"BO","Jamaica":"JM","Lebanon":"LB","Jordan":"JO","Iraq":"IQ","Iran":"IR","Cambodia":"KH","Laos":"LA","Sri Lanka":"LK","Mongolia":"MN","Uzbekistan":"UZ","Kyrgyzstan":"KG","Tajikistan":"TJ","Turkmenistan":"TM","Afghanistan":"AF"};
   const sourceCache=new Map();
   const SOURCE_CACHE_MS=120000;
   const MAX_CANDIDATES=15;
@@ -69,8 +69,8 @@
     if(/[\s/@]/.test(host)||host.includes(':'))return null;
     let countryCode=String(raw.country_code||raw.code||raw.country||'').trim().toUpperCase();
     if(countryCode.length!==2){
-      const map={'GERMANY':'DE','GEORGIA':'GE','UNITED KINGDOM':'GB','FRANCE':'FR','UNITED STATES':'US','NETHERLANDS':'NL','POLAND':'PL','UKRAINE':'UA','ISRAEL':'IL','CANADA':'CA','JAPAN':'JP','TURKEY':'TR'};
-      countryCode=map[countryCode]||'';
+      const match=Object.entries(CODES).find(([name])=>name.toUpperCase()===countryCode);
+      countryCode=match?match[1]:'';
     }
     const city=String(raw.city||raw.geolocation?.city||'').trim();
     const latency=Number(raw.latency_ms??raw.latencyMs??(Number(raw.latency_s)*1000));
