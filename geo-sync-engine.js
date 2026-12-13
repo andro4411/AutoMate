@@ -91,7 +91,7 @@
     let list=[...unique.values()];
     list.sort((a,b)=>{
       const aCity=norm(a.city),bCity=norm(b.city);
-      const aExact=aCity&&aCity===wanted?1:0,bExact=bCity&&bCity===wanted?1:0;
+      const aExact=cityMatches(a.city,city)?1:0,bExact=cityMatches(b.city,city)?1:0;
       if(aExact!==bExact)return bExact-aExact;
       const targetCode=String(countryCode).toUpperCase();
       const aCountry=a.countryCode===targetCode?1:0,bCountry=b.countryCode===targetCode?1:0;
@@ -103,7 +103,7 @@
       return bQuality-aQuality;
     });
     if(mode==='strict'){
-      const exact=list.filter(item=>norm(item.city)===wanted);
+      const exact=list.filter(item=>cityMatches(item.city,city));
       const unknown=list.filter(item=>!norm(item.city));
       list=[...exact,...unknown];
     }
@@ -195,7 +195,7 @@
         await chrome.storage.local.remove(PREPARED_KEY);
         throw Error('The confirmed proxy failed its final IP or city check. Previous browser proxy settings were restored.');
       }
-      const record={...prepared.record,ip:exit.ip,city:exit.city||prepared.record.city,
+      const record={...prepared.record,ip:exit.ip,city:exit.checks.find(check=>cityMatches(check.city,prepared.city))?.city||exit.city||prepared.record.city,
         cityVerified:true,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),checkedAt:Date.now()};
       const update={[ACTIVE_KEY]:record};
       if(!prepared.hadActiveProxy){
@@ -210,9 +210,21 @@
       throw error;
     }
   }
+  function cityMatches(actual,wanted){
+    const a=norm(actual),w=norm(wanted);
+    if(!a||!w)return false;
+    if(a===w)return true;
+    const aliases={
+      frankfurt:['frankfurtammain'],
+      munich:['munchen','muenchen'],
+      cologne:['koln'],
+      washington:['washingtondc','districtofcolumbia'],
+      newyork:['newyorkcity']
+    };
+    return (aliases[w]||[]).includes(a)||(w==='frankfurt'&&a.startsWith('frankfurt'));
+  }
   function cityVerified(checks,wanted){
-    const reported=(checks||[]).map(check=>norm(check.city)).filter(Boolean);
-    return reported.some(city=>city===norm(wanted));
+    return (checks||[]).some(check=>cityMatches(check.city,wanted));
   }
   async function testCandidate(item,target,city,baselineIp,mode,operationSnapshot){
     let exit=null,error=null;
@@ -228,7 +240,7 @@
     if(!exit.countryCode||exit.countryCode!==target)return {ok:false,exit,reason:'Country mismatch or verification disagreement'};
     if(exit.ip===baselineIp)return {ok:false,exit,reason:'Proxy did not change the public IP'};
     const cityMatch=cityVerified(exit.checks,city);
-    const record={proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,city:exit.city||item.city||'',
+    const record={proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,city:exit.checks.find(check=>cityMatches(check.city,city))?.city||exit.city||item.city||'',
       cityVerified:cityMatch,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),
       source:item.source,sourceCity:item.city||'',latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,
       checkedAt:Date.now()};
@@ -306,7 +318,7 @@
           return {ok:false,checked,status:'The final connection check did not match '+settings.city+', '+settings.country+'. Previous proxy settings were restored; no alternate location was used.'};
         }
         selected.ip=finalExit.ip;
-        selected.city=finalExit.city||selected.city;
+        selected.city=finalExit.checks.find(check=>cityMatches(check.city,settings.city))?.city||finalExit.city||selected.city;
         selected.cityVerified=finalCity;
         selected.verifiedBy=finalExit.checks.map(check=>({provider:check.provider,city:check.city}));
         selected.checkedAt=Date.now();
