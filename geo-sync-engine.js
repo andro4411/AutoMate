@@ -7,7 +7,7 @@
     {id:'Proxifly country JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxifly',countryCase:'upper'},
     {id:'Proxmint validated JSON',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'}
   ];
-  const CODES={"Germany":"DE","Georgia":"GE","United Kingdom":"GB","United States":"US","South Korea":"KR"};
+  const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE"};
   const sourceCache=new Map();
   const SOURCE_CACHE_MS=180000;
   const MAX_CANDIDATES=5;
