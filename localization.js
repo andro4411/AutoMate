@@ -872,6 +872,31 @@
   "Could not apply device profile:": "Не удалось применить профиль устройства:"
 });
   Object.assign(translations, {"Apply to this tab":"Применить к этой вкладке"});
+  Object.assign(translations, {
+    'Geo Sync':'Geo Sync',
+    'Independent geographic settings for this Chrome profile.':'Независимые настройки географии для этого профиля Chrome.',
+    'Automatically match VPN and proxy location.':'Автоматически согласовывать местоположение VPN и прокси.',
+    'Country':'Страна',
+    'Preferred city':'Предпочитаемый город',
+    'Connection mode':'Режим подключения',
+    'Strict':'Строгий',
+    'Automatic':'Автоматический',
+    'Manual':'Ручной',
+    'Only the selected city. Never silently switch location.':'Только выбранный город. Никаких незаметных смен местоположения.',
+    'Try the selected city, then other cities in the same country.':'Сначала выбранный город, затем другие города той же страны.',
+    'Ask before changing the active connection.':'Запрашивать подтверждение перед сменой подключения.',
+    'Selected location':'Выбранное местоположение',
+    'Network engines':'Сетевые модули',
+    'Settings are saved locally for this Chrome profile. Automatic VPN and proxy discovery and connection engines are not active yet; this panel does not claim that a server is connected.':'Настройки сохраняются локально в этом профиле Chrome. Автоматический поиск и подключение VPN и прокси пока не активированы; панель не утверждает, что сервер подключён.',
+    'Geo Sync is off. Your other AutoMate features continue to work.':'Geo Sync выключен. Остальные функции AutoMate продолжают работать.',
+    'Saved automatically in this Chrome profile':'Автоматически сохранено в этом профиле Chrome',
+    'Germany':'Германия','Georgia':'Грузия','United Kingdom':'Великобритания','France':'Франция','United States':'США','Netherlands':'Нидерланды','Poland':'Польша','Ukraine':'Украина','Israel':'Израиль','Canada':'Канада','Japan':'Япония','Turkey':'Турция',
+    'Berlin':'Берлин','Frankfurt':'Франкфурт','Munich':'Мюнхен','Hamburg':'Гамбург','Düsseldorf':'Дюссельдорф','Stuttgart':'Штутгарт','Cologne':'Кёльн',
+    'Tbilisi':'Тбилиси','Batumi':'Батуми','Kutaisi':'Кутаиси','London':'Лондон','Manchester':'Манчестер','Birmingham':'Бирмингем','Edinburgh':'Эдинбург',
+    'Paris':'Париж','Marseille':'Марсель','Lyon':'Лион','Nice':'Ницца','New York':'Нью-Йорк','Los Angeles':'Лос-Анджелес','Chicago':'Чикаго','Miami':'Майами','Seattle':'Сиэтл',
+    'Amsterdam':'Амстердам','Rotterdam':'Роттердам','The Hague':'Гаага','Warsaw':'Варшава','Kraków':'Краков','Wrocław':'Вроцлав','Kyiv':'Киев','Lviv':'Львов','Odesa':'Одесса',
+    'Tel Aviv':'Тель-Авив','Jerusalem':'Иерусалим','Haifa':'Хайфа','Toronto':'Торонто','Montreal':'Монреаль','Vancouver':'Ванкувер','Tokyo':'Токио','Osaka':'Осака','Yokohama':'Йокогама','Istanbul':'Стамбул','Ankara':'Анкара','Izmir':'Измир'
+  });
   const reverse = Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
   let language = 'en';
   const originalText = new WeakMap(), lastText = new WeakMap(), originalAttrs = new WeakMap(), lastAttrs = new WeakMap();
