@@ -182,13 +182,6 @@
     await chrome.proxy.settings.set({value:snapshot.value,scope:'regular'});
     await delay(90);
   }
-  async function rememberOriginal(saved){
-    if(saved[ORIGINAL_KEY])return saved[ORIGINAL_KEY];
-    const snapshot=await proxySnapshot();
-    const original={value:snapshot.value,levelOfControl:snapshot.levelOfControl,savedAt:Date.now()};
-    await chrome.storage.local.set({[ORIGINAL_KEY]:original});
-    return original;
-  }
   async function restore(){
     operationGeneration++;
     if(applyPromise){
@@ -242,8 +235,12 @@
       const target=CODES[settings.country];if(!target)throw Error('Unsupported country.');
       if(!settings.city)throw Error('Choose a city before connecting.');
       if(!['strict','automatic','manual'].includes(settings.mode))throw Error('Invalid Geo Sync connection mode.');
-      const original=await rememberOriginal(saved);
       operationSnapshot=await proxySnapshot();
+      const hasActiveProxy=!!saved[ACTIVE_KEY];
+      const originalSnapshot=saved[ORIGINAL_KEY];
+      if(hasActiveProxy&&(!originalSnapshot?.value||typeof originalSnapshot.value.mode!=='string')){
+        throw Error('Geo Sync has an active proxy but its original browser proxy snapshot is missing or invalid. Restore was not attempted and browser settings were left unchanged.');
+      }
       let baseline;
       try{baseline=await exitInfo();}
       catch(error){
@@ -273,6 +270,7 @@
         if(finalExit.ip!==selected.ip||finalExit.countryCode!==target||
           (settings.mode!=='automatic'&&!finalCity)){
           await restoreSnapshot(operationSnapshot);
+          if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
           return {ok:false,checked,status:'The final connection check did not match '+settings.city+', '+settings.country+'. Previous proxy settings were restored; no alternate location was used.'};
         }
         selected.ip=finalExit.ip;
@@ -280,7 +278,11 @@
         selected.cityVerified=finalCity;
         selected.verifiedBy=finalExit.checks.map(check=>({provider:check.provider,city:check.city}));
         selected.checkedAt=Date.now();
-        await chrome.storage.local.set({[ACTIVE_KEY]:selected});
+        const activeState={[ACTIVE_KEY]:selected};
+        if(!hasActiveProxy){
+          activeState[ORIGINAL_KEY]={value:operationSnapshot.value,levelOfControl:operationSnapshot.levelOfControl,savedAt:Date.now()};
+        }
+        await chrome.storage.local.set(activeState);
         const location=selected.countryCode+(selected.city?', '+selected.city:'');
         const status=finalCity
           ? 'Connected and verified: '+location+'.'
@@ -288,6 +290,7 @@
         return {ok:true,checked,record:selected,status,sources:pool.sourceStats,candidateCount:pool.total};
       }catch(error){
         try{await restoreSnapshot(operationSnapshot);}catch(_){}
+        if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
         throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
       }
     }catch(error){
