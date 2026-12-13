@@ -4,14 +4,15 @@
   "name": "AutoMate",
   "short_name": "AutoMate",
   "description": "Desktop, smartphone and tablet device emulation with browser automation for Chrome and Edge.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minimum_chrome_version": "118",
   "permissions": [
     "activeTab",
     "debugger",
     "scripting",
     "storage",
-    "tabs"
+    "tabs",
+    "proxy"
   ],
   "action": {
     "default_title": "AutoMate",
@@ -37,5 +38,10 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  }
+  },
+  "host_permissions": [
+    "https://raw.githubusercontent.com/*",
+    "https://ipapi.co/*",
+    "https://ipwho.is/*"
+  ]
 }
