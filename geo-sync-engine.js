@@ -26,14 +26,7 @@
     const {response,cleanup}=await get(url,4500);
     try{
       if(!response.ok)throw Error(source.id+' HTTP '+response.status);
-      if(source.parser.startsWith('plain-')){
-        const body=await response.text();
-        const scheme=source.parser.slice(6);
-        return body.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
-          .map(line=>({ip:line.split(':')[0],port:Number(line.split(':')[1]),protocol:scheme}));
-      }
       const data=await response.json();
-      if(source.parser==='geonode')return Array.isArray(data?.data)?data.data:[];
       return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
     }finally{cleanup();}
   }
@@ -42,20 +35,7 @@
     let scheme=String(raw.protocol||'').toLowerCase();
     let host=String(raw.ip||raw.host||'').trim();
     let port=Number(raw.port);
-    if(sourceId==='geonode'){
-      scheme=Array.isArray(raw.protocols)?String(raw.protocols.find(v=>['http','https','socks5'].includes(String(v).toLowerCase()))||'').toLowerCase():'';
-      host=String(raw.ip||'').trim();
-    }else if(sourceId.startsWith('plain-')){
-      scheme=sourceId.slice(6);
-      host=String(raw.ip||'').trim();
-    }else if(sourceId==='proxifly'){
-      scheme=String(raw.protocol||'').toLowerCase();
-      host=String(raw.ip||'').trim();
-    }else if(sourceId==='proxio'){
-      const protocols=Array.isArray(raw.protocols)?raw.protocols:[];
-      const supported=protocols.map(v=>String(v).toLowerCase()).find(v=>['http','https','socks5'].includes(v));
-      scheme=supported||'';
-    }else if(sourceId==='proxmint'){
+    if(sourceId==='proxifly'||sourceId==='proxmint'){
       scheme=String(raw.protocol||'').toLowerCase();
       host=String(raw.ip||'').trim();
     }
