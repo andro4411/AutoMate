@@ -102,15 +102,13 @@
     await chrome.proxy.settings.clear({scope:'regular'});
     return {ok:false,checked,status:'No matching proxy found. Existing browser proxy settings were restored.'};
   }
-  chrome.runtime.onMessage.addListener((m,sender,reply)=>{
-    if(!m||!['GEO_SYNC_APPLY','GEO_SYNC_RESTORE','GEO_SYNC_STATUS'].includes(m.type))return;
-    (async()=>{
-      if(m.type==='GEO_SYNC_APPLY')return apply();
-      if(m.type==='GEO_SYNC_RESTORE')return restore();
+  globalThis.AutoMateGeoSync={
+    apply,
+    restore,
+    async status(){
       const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]);
       const level=await chrome.proxy.settings.get({incognito:false});
       return {ok:true,active:saved[ACTIVE_KEY]||null,enabled:!!saved[KEY]?.enabled,proxyLevel:level.levelOfControl||'unknown'};
-    })().then(reply).catch(e=>reply({ok:false,error:e.message||String(e)}));
-    return true;
-  });
+    }
+  };
 })();
