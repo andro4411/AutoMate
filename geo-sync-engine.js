@@ -52,7 +52,7 @@
       for(const line of result.value.split(/\r?\n/)){const p=parse(line);if(p)unique.set(p.scheme+'://'+p.host+':'+p.port,p);}
     const list=[...unique.values()];
     for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
-    return list.slice(0,45);
+    return list.slice(0,25);
   }
   async function setProxy(p){
     await chrome.proxy.settings.set({value:{mode:'fixed_servers',rules:{singleProxy:{scheme:p.scheme,host:p.host,port:p.port},bypassList:['<-loopback>']}},scope:'regular'});
@@ -72,9 +72,14 @@
     const target=CODES[s.country];if(!target)throw Error('Unsupported country.');
     const baseline=await exitInfo(),list=await candidates(target);
     if(!list.length){
-      if(s.mode!=='strict'&&saved[ACTIVE_KEY]){await setProxy(saved[ACTIVE_KEY].proxy);return {ok:false,status:'No new proxy candidates. Kept the last verified connection.'};}
+      const previous=saved[ACTIVE_KEY];
+      const previousMatches=previous&&previous.countryCode===target&&
+        (s.mode==='automatic'||norm(previous.city)===norm(s.city));
+      if(s.mode!=='strict'&&previousMatches){await setProxy(previous.proxy);return {ok:false,status:'No new candidates. Kept the last verified matching connection.'};}
       if(s.mode==='strict')return failClosed();
-      return {ok:false,status:'No country-specific candidates found. Existing browser proxy settings were left unchanged.'};
+      await chrome.proxy.settings.clear({scope:'regular'});
+      await chrome.storage.local.remove(ACTIVE_KEY);
+      return {ok:false,status:'No country-specific candidates found. Existing browser proxy settings were restored.'};
     }
     let countryFallback=null,checked=0;
     for(const p of list){
@@ -85,7 +90,7 @@
         if(exit.ip===baseline.ip||exit.countryCode!==target)continue;
         const cityMatch=norm(exit.city)===norm(s.city);
         const record={proxy:p,ip:exit.ip,countryCode:exit.countryCode,city:exit.city,checkedAt:Date.now()};
-        if(s.mode==='strict'&&!cityMatch)continue;
+        if((s.mode==='strict'||s.mode==='manual')&&!cityMatch)continue;
         if(s.mode==='automatic'&&!cityMatch){if(!countryFallback)countryFallback=record;continue;}
         await chrome.storage.local.set({[ACTIVE_KEY]:record});
         return {ok:true,checked,record,status:'Connected and verified: '+exit.countryCode+(exit.city?', '+exit.city:'')+'.'};
@@ -95,11 +100,15 @@
       await setProxy(countryFallback.proxy);await chrome.storage.local.set({[ACTIVE_KEY]:countryFallback});
       return {ok:true,checked,record:countryFallback,status:'Connected in selected country; preferred city was not found.'};
     }
-    if(saved[ACTIVE_KEY]){
-      try{await setProxy(saved[ACTIVE_KEY].proxy);return {ok:false,checked,status:'No better matching proxy found. Kept the last verified connection.'};}catch(_){}
+    const previous=saved[ACTIVE_KEY];
+    const previousMatches=previous&&previous.countryCode===target&&
+      (s.mode==='automatic'||norm(previous.city)===norm(s.city));
+    if(previousMatches){
+      try{await setProxy(previous.proxy);return {ok:false,checked,status:'No better matching proxy found. Kept the last verified matching connection.'};}catch(_){}
     }
     if(s.mode==='strict')return failClosed();
     await chrome.proxy.settings.clear({scope:'regular'});
+    await chrome.storage.local.remove(ACTIVE_KEY);
     return {ok:false,checked,status:'No matching proxy found. Existing browser proxy settings were restored.'};
   }
   globalThis.AutoMateGeoSync={
