@@ -154,7 +154,10 @@
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY]);
     return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
   }
-  function cityMatches(actual,wanted){return !!norm(actual)&&norm(actual)===norm(wanted);}
+  function cityVerified(checks,wanted){
+    const reported=(checks||[]).map(check=>norm(check.city)).filter(Boolean);
+    return reported.length>0&&reported.every(city=>city===norm(wanted));
+  }
   async function testCandidate(item,target,city,baselineIp,mode,operationSnapshot){
     let exit=null,error=null;
     try{
@@ -168,7 +171,7 @@
     if(!exit)return {ok:false,error:error?.message||'Proxy verification failed.'};
     if(!exit.countryCode||exit.countryCode!==target)return {ok:false,exit,reason:'Country mismatch or verification disagreement'};
     if(exit.ip===baselineIp)return {ok:false,exit,reason:'Proxy did not change the public IP'};
-    const cityMatch=exit.checks.some(check=>cityMatches(check.city,city));
+    const cityMatch=cityVerified(exit.checks,city);
     const record={proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,city:exit.city||item.city||'',
       cityVerified:cityMatch,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),
       source:item.source,sourceCity:item.city||'',latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,
@@ -213,7 +216,7 @@
       try{
         await setProxy(selected.proxy);
         const finalExit=await exitInfo();
-        const finalCity=finalExit.checks.some(check=>cityMatches(check.city,settings.city));
+        const finalCity=cityVerified(finalExit.checks,settings.city);
         if(finalExit.ip!==selected.ip||finalExit.countryCode!==target||
           (settings.mode!=='automatic'&&!finalCity)){
           await restoreSnapshot(operationSnapshot);
