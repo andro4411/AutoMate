@@ -247,7 +247,7 @@
     }
     const previous=saved[ACTIVE_KEY];
     try{
-      await renewLeaseSet(prepared);
+      const renewedPrepared=await renewLeaseSet(prepared);
       await setProxy(prepared.record.proxy);
       const exit=await exitInfo();
       if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target){
@@ -255,7 +255,7 @@
         throw Error('The confirmed proxy failed its final IP or country check. Previous browser proxy settings were restored.');
       }
       const record={...prepared.record,ip:exit.ip,countryCode:exit.countryCode,checkedAt:Date.now(),
-        profileId:prepared.profileId,leases:prepared.leases};
+        profileId:renewedPrepared.profileId,leases:renewedPrepared.leases};
       const update={[ACTIVE_KEY]:record};
       if(!prepared.hadActiveProxy)update[ORIGINAL_KEY]={value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()};
       await chrome.storage.local.set(update);await chrome.storage.local.remove(PREPARED_KEY);
@@ -301,7 +301,7 @@
         const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY]),settings=saved[KEY]||{};
         if(!settings.enabled)throw Error('Turn on Geo Sync before connecting.');
         const target=CODES[settings.country];if(!target)throw Error('Unsupported country.');
-        if(!['automatic','manual'].includes(settings.mode))throw Error('Invalid Geo Sync connection mode.');
+        const mode=settings.mode==='manual'?'manual':'automatic';
         const profileId=await getProfileId();
         operationSnapshot=await proxySnapshot();
         const hasActiveProxy=!!saved[ACTIVE_KEY],originalSnapshot=saved[ORIGINAL_KEY];
@@ -350,7 +350,7 @@
           return {ok:false,checked,status:'No unused proxy with a unique exit IP passed verification for '+settings.country+'. Other profiles keep their reservations; your existing browser route was left unchanged.',sources:pool.sourceStats,candidateCount:pool.total};
         }
         if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
-        if(settings.mode==='manual'){
+        if(mode==='manual'){
           const prepared={record:selected,target,snapshot:operationSnapshot,hadActiveProxy:hasActiveProxy,
             profileId,leases:selected.leases,preparedAt:Date.now()};
           await chrome.storage.local.set({[PREPARED_KEY]:prepared});
