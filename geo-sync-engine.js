@@ -203,30 +203,27 @@
       ['https://ipwho.is/','ipwho.is'],
       ['https://ipinfo.io/json','ipinfo.io']
     ];
-    // Retry once when providers are temporarily inconsistent. Keep only the
-    // latest successful result from each provider so retries do not overweight it.
+    // Verify the requested country by independent providers. Their IP databases
+    // can disagree on the exact address even when they agree on its country.
     let latest=new Map();
     for(let round=0;round<2;round++){
       const settled=await Promise.allSettled(providers.map(([url,name])=>lookup(url,name)));
       for(const item of settled)if(item.status==='fulfilled')latest.set(item.value.provider,item.value);
       const current=[...latest.values()];
       const counts=new Map();
-      for(const item of current)counts.set(item.ip,(counts.get(item.ip)||0)+1);
+      for(const item of current)counts.set(item.countryCode,(counts.get(item.countryCode)||0)+1);
       const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
       if(ranked.length&&ranked[0][1]>=2&&(ranked.length===1||ranked[0][1]>ranked[1][1])){
-        const ip=ranked[0][0],matching=current.filter(item=>item.ip===ip);
-        const codeCounts=new Map();
-        for(const item of matching)if(item.countryCode)codeCounts.set(item.countryCode,(codeCounts.get(item.countryCode)||0)+1);
-        const countryRanked=[...codeCounts.entries()].sort((a,b)=>b[1]-a[1]);
-        const countryCode=countryRanked.length===1?countryRanked[0][0]:
-          (countryRanked[0][1]>countryRanked[1][1]?countryRanked[0][0]:'');
-        return {ip,countryCode,checks:current};
+        // Use the same preferred provider for baseline and candidate IP comparison.
+        const preferred=current.find(item=>item.provider==='ipapi.co')||current[0];
+        return {ip:preferred.ip,countryCode:ranked[0][0],
+          ips:Object.fromEntries(current.map(item=>[item.provider,item.ip])),checks:current};
       }
       if(round===0)await delay(350);
     }
     const checks=[...latest.values()];
     if(!checks.length)throw Error('All public IP verification services failed.');
-    throw Error('Public IP verification services still disagree after a retry. No proxy settings were changed.');
+    throw Error('Public IP country verification services still disagree after a retry. No proxy settings were changed.');
   }
   async function proxySnapshot(){
     const state=await chrome.proxy.settings.get({incognito:false});
@@ -454,7 +451,7 @@
           }});
           await setProxy(selected.proxy);
           const finalExit=await exitInfo();
-          if(finalExit.ip!==selected.ip||finalExit.countryCode!==target){
+          if(finalExit.countryCode!==target){
             await restoreSnapshot(operationSnapshot);
             await releaseLeases(selected.leases,profileId);pendingLeases=[];
             if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
