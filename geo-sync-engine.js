@@ -246,8 +246,10 @@
       throw Error('Browser proxy settings changed after verification. The prepared connection was cancelled.');
     }
     const previous=saved[ACTIVE_KEY];
+    let commitLeases=prepared.leases,commitProfileId=prepared.profileId;
     try{
       const renewedPrepared=await renewLeaseSet(prepared);
+      commitLeases=renewedPrepared.leases;commitProfileId=renewedPrepared.profileId;
       await setProxy(prepared.record.proxy);
       const exit=await exitInfo();
       if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target){
@@ -263,7 +265,7 @@
       return {ok:true,record,status:'Connected and verified: '+record.countryCode+'. Proxy endpoint and exit IP are reserved for this profile.'};
     }catch(error){
       try{await restoreSnapshot(prepared.snapshot);}catch(_){}
-      await releaseLeases(prepared.leases,prepared.profileId);await chrome.storage.local.remove(PREPARED_KEY);
+      await releaseLeases(commitLeases,commitProfileId);await chrome.storage.local.remove(PREPARED_KEY);
       throw error;
     }
   }
