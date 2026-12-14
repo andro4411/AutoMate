@@ -48,9 +48,10 @@
     "https://proxylist.geonode.com/*",
     "http://127.0.0.1:32189/*",
     "https://tile.openstreetmap.org/*",
-    "https://photon.komoot.io/*"
+    "https://photon.komoot.io/*",
+    "https://ipinfo.io/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://photon.komoot.io;"
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://ipinfo.io https://photon.komoot.io;"
   }
 }
