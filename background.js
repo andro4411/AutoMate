@@ -20,6 +20,8 @@ const sessions = new Map();
 const mobileDeviceDebuggerTabs = new Set();
 const mobileDeviceProfileTabs = new Set();
 const mobileProfileConfiguredTabs = new Set();
+const geoLocationDebuggerTabs = new Set();
+const geoLocationAppliedTabs = new Set();
 const mobileProfileApplyJobs = new Map();
 const GLOBAL_MOBILE_PROFILE_KEY='globalDesktopBrowserProfile';
 const lastStates = new Map();
@@ -367,7 +369,57 @@ async function resetMobileDeviceForTab(tabId){
   mobileDeviceProfileTabs.delete(tabId);mobileProfileConfiguredTabs.delete(tabId);
   const own=mobileDeviceDebuggerTabs.has(tabId);mobileDeviceDebuggerTabs.delete(tabId);
   if(!sessions.has(tabId)&&!pointCaptureLeases.has(tabId)){try{await chrome.debugger.detach({tabId});}catch(_){}}
+  geoLocationDebuggerTabs.delete(tabId);
+  await applySavedGeoLocation(tabId);
   return {reset:true,wasOwned:own};
+}
+async function applyGeoLocationToTab(tabId,location){
+  const tab=await chrome.tabs.get(tabId);
+  if(!/^https?:\\/\\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
+  if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'debugger-busy'};
+  const latitude=Number(location?.latitude),longitude=Number(location?.longitude),accuracy=Math.max(1,Math.min(10000,Number(location?.accuracy)||30));
+  if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180)throw new Error('Invalid geolocation coordinates.');
+  const alreadyAttached=sessions.has(tabId)||mobileDeviceDebuggerTabs.has(tabId)||mobileDeviceProfileTabs.has(tabId);
+  if(!alreadyAttached){
+    await chrome.debugger.attach({tabId},'1.3');
+    mobileDeviceDebuggerTabs.add(tabId);geoLocationDebuggerTabs.add(tabId);
+  }
+  await cdp(tabId,'Emulation.setGeolocationOverride',{latitude,longitude,accuracy});
+  geoLocationAppliedTabs.add(tabId);
+  return {applied:true};
+}
+async function clearGeoLocationFromTab(tabId){
+  if(!geoLocationAppliedTabs.has(tabId)&&!geoLocationDebuggerTabs.has(tabId))return {cleared:false};
+  await cdp(tabId,'Emulation.clearGeolocationOverride',{}).catch(()=>{});
+  geoLocationAppliedTabs.delete(tabId);
+  if(geoLocationDebuggerTabs.has(tabId)){
+    geoLocationDebuggerTabs.delete(tabId);
+    if(!sessions.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)&&!pointCaptureLeases.has(tabId)){
+      mobileDeviceDebuggerTabs.delete(tabId);
+      await chrome.debugger.detach({tabId}).catch(()=>{});
+    }
+  }
+  return {cleared:true};
+}
+async function applyGeoLocationToOpenTabs(location){
+  const tabs=await chrome.tabs.query({});let applied=0,skipped=0,failed=0;
+  for(const tab of tabs){if(!Number.isInteger(tab.id))continue;
+    try{const result=await applyGeoLocationToTab(tab.id,location);if(result.applied)applied++;else skipped++;}
+    catch(error){failed++;console.warn('AutoMate geolocation could not be applied to tab',tab.id,error.message);}
+  }
+  return {ok:true,applied,skipped,failed,total:tabs.length};
+}
+async function clearGeoLocationFromOpenTabs(){
+  const tabs=await chrome.tabs.query({});let cleared=0,failed=0;
+  for(const tab of tabs){if(!Number.isInteger(tab.id))continue;
+    try{const result=await clearGeoLocationFromTab(tab.id);if(result.cleared)cleared++;}
+    catch(_){failed++;}
+  }
+  return {ok:true,cleared,failed,total:tabs.length};
+}
+async function applySavedGeoLocation(tabId){
+  const location=(await chrome.storage.local.get('geoSyncLocation')).geoSyncLocation;
+  if(location?.enabled)try{await applyGeoLocationToTab(tabId,location);}catch(error){console.warn('AutoMate saved geolocation could not be applied:',error.message);}
 }
 async function applyGlobalMobileProfileToOpenTabs(profile){
   const tabs=await chrome.tabs.query({});
@@ -1837,6 +1889,16 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'GEO_SYNC_STATUS':
         if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
         return AutoMateGeoSync.status();
+      case 'GEO_LOCATION_UPDATE':{
+        if(!isExtensionUiSender(sender))throw new Error('Update browser geolocation from the AutoMate popup.');
+        const location=message.location;
+        if(!location||typeof location!=='object'||typeof location.enabled!=='boolean')throw new Error('Invalid browser geolocation settings.');
+        const latitude=Number(location.latitude),longitude=Number(location.longitude),accuracy=Number(location.accuracy);
+        if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180||!Number.isFinite(accuracy)||accuracy<1||accuracy>10000)throw new Error('Invalid geolocation coordinates or accuracy.');
+        const saved={...location,latitude,longitude,accuracy};
+        await chrome.storage.local.set({geoSyncLocation:saved});
+        return saved.enabled?applyGeoLocationToOpenTabs(saved):clearGeoLocationFromOpenTabs();
+      }
       case 'SET_DESKTOP_BROWSER_PROFILE':{
         if(!isExtensionUiSender(sender))throw new Error('Apply a device profile from the AutoMate popup.');
         const p=message.profile;
@@ -1938,7 +2000,7 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
 chrome.tabs.onRemoved.addListener(id=>{
   void actionRecorder.stop(id,'Recording ended because the tab was closed.').finally(()=>chrome.storage.session.remove(configKey(id))).catch(()=>{});
   const attempt=startAttempts.get(id);if(attempt)attempt.cancelled=true;
-  mobileDeviceProfileTabs.delete(id);mobileProfileConfiguredTabs.delete(id);mobileProfileApplyJobs.delete(id);if(mobileDeviceDebuggerTabs.has(id)){mobileDeviceDebuggerTabs.delete(id);void chrome.debugger.detach({tabId:id}).catch(()=>{});}
+  mobileDeviceProfileTabs.delete(id);mobileProfileConfiguredTabs.delete(id);mobileProfileApplyJobs.delete(id);geoLocationDebuggerTabs.delete(id);geoLocationAppliedTabs.delete(id);if(mobileDeviceDebuggerTabs.has(id)){mobileDeviceDebuggerTabs.delete(id);void chrome.debugger.detach({tabId:id}).catch(()=>{});}
   if(sessions.has(id))void stopAutomation(id,'Target tab was closed.').finally(()=>lastStates.delete(id));
   lastStates.delete(id);
   if(pendingPicker?.tabId===id)void cancelPendingPicker(pendingPicker).catch(()=>{});
