@@ -52,6 +52,6 @@
     "https://ipinfo.io/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://ipinfo.io https://photon.komoot.io;"
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://raw.githubusercontent.com https://cdn.jsdelivr.net https://api.proxyscrape.com https://ipapi.co https://ipwho.is https://ipinfo.io https://photon.komoot.io http://127.0.0.1:32189;"
   }
 }
