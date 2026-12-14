@@ -11,6 +11,7 @@
   ];
   const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE","Israel":"IL","Ukraine":"UA","Poland":"PL","Spain":"ES","Italy":"IT","Netherlands":"NL","Belgium":"BE","Switzerland":"CH","Austria":"AT","Greece":"GR","Turkey":"TR","Romania":"RO","Bulgaria":"BG","Czechia":"CZ","Hungary":"HU","Portugal":"PT","Ireland":"IE","Norway":"NO","Sweden":"SE","Finland":"FI","Denmark":"DK","Canada":"CA","Mexico":"MX","Brazil":"BR","Argentina":"AR","Japan":"JP","India":"IN","United Arab Emirates":"AE","Saudi Arabia":"SA","Egypt":"EG","South Africa":"ZA","Australia":"AU","New Zealand":"NZ","Singapore":"SG","Thailand":"TH","Indonesia":"ID","Malaysia":"MY","Philippines":"PH","Vietnam":"VN","China":"CN","Taiwan":"TW","Hong Kong":"HK","Kazakhstan":"KZ","Armenia":"AM","Azerbaijan":"AZ","Moldova":"MD","Serbia":"RS","Croatia":"HR","Cyprus":"CY"};
   const sourceCache=new Map();
+  const failedCandidates=new Map();
   const SOURCE_CACHE_MS=90000;
   const MAX_CANDIDATES=300, MAX_TESTS=30;
   const COORDINATOR_URL='http://127.0.0.1:32189/api';
@@ -145,7 +146,8 @@
     if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS)results=cached.results;
     else{
       results=await Promise.allSettled(SOURCES.map(async source=>({source,items:await jsonSource(source,country)})));
-      sourceCache.set(cacheKey,{at:Date.now(),results});
+      if(results.some(result=>result.status==='fulfilled'))
+        sourceCache.set(cacheKey,{at:Date.now(),results:results.map(result=>result.status==='fulfilled'?result:null)});
     }
     const unique=new Map(),sourceStats=[];
     for(let i=0;i<results.length;i++){
@@ -162,14 +164,18 @@
     }
     const list=[...unique.values()];
     list.sort((a,b)=>{
-      const qa=(a.score||0)+(a.uptime||0)*0.2-(a.latencyMs||5000)*0.003;
-      const qb=(b.score||0)+(b.uptime||0)*0.2-(b.latencyMs||5000)*0.003;
+      const qa=(a.score||0)+(a.uptime||0)*0.25-(a.latencyMs||5000)*0.004+
+        (a.checkedAt?Math.max(0,1-(Date.now()-a.checkedAt)/(12*60*60*1000))*8:0);
+      const qb=(b.score||0)+(b.uptime||0)*0.25-(b.latencyMs||5000)*0.004+
+        (b.checkedAt?Math.max(0,1-(Date.now()-b.checkedAt)/(12*60*60*1000))*8:0);
       return qb-qa;
     });
-    return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
+    for(const [key,at] of failedCandidates)if(Date.now()-at>10*60*1000)failedCandidates.delete(key);
+    const available=list.filter(item=>!failedCandidates.has(item.proxy.scheme+'://'+item.proxy.host+':'+item.proxy.port));
+    return {list:available.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size,skippedRecentlyFailed:list.length-available.length};
   }
   async function lookup(url,kind){
-    const {response,cleanup}=await get(url,2600);
+    const {response,cleanup}=await get(url,3200);
     try{
       if(!response.ok)throw Error(kind+' HTTP '+response.status);
       const data=await response.json();
@@ -393,17 +399,20 @@
           const tested=await testCandidate(item,target,baseline.ip,operationSnapshot);
           if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
           if(!tested.ok){
+            failedCandidates.set(endpointKey,Date.now());
             await releaseLeases([endpointLease],profileId);
             pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
             continue;
           }
           const ipLease=await reserveResource('ip://'+tested.record.ip);
           if(!ipLease){
+            failedCandidates.set(endpointKey,Date.now());
             await releaseLeases([endpointLease],profileId);
             pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
             continue;
           }
           pendingLeases.push(ipLease);
+          failedCandidates.delete(endpointKey);
           selected={...tested.record,profileId,leases:[endpointLease,ipLease]};
           break;
         }
