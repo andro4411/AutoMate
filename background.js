@@ -405,6 +405,10 @@ async function clearGeoLocationFromTab(tabId){
     if(!sessions.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)&&!pointCaptureLeases.has(tabId)){
       mobileDeviceDebuggerTabs.delete(tabId);
       await chrome.debugger.detach({tabId}).catch(()=>{});
+    }else if(mobileDeviceProfileTabs.has(tabId)){
+      const profile=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
+      if(profile?.geo&&Number.isFinite(Number(profile.geo.latitude))&&Number.isFinite(Number(profile.geo.longitude)))
+        await cdp(tabId,'Emulation.setGeolocationOverride',{latitude:Number(profile.geo.latitude),longitude:Number(profile.geo.longitude),accuracy:Math.max(100,Math.min(10000,Number(profile.geo.accuracy)||1200))}).catch(()=>{});
     }
   }else if(!sessions.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)&&!pointCaptureLeases.has(tabId)){
     mobileDeviceDebuggerTabs.delete(tabId);
@@ -457,7 +461,9 @@ async function resetGlobalMobileProfileOnOpenTabs(){
   return {reset,skipped,failed,total:tabs.length};
 }
 async function applySavedGlobalMobileProfile(tabId){
-  if(mobileProfileConfiguredTabs.has(tabId)||mobileProfileApplyJobs.has(tabId))return;
+  if(mobileProfileConfiguredTabs.has(tabId))return;
+  const existing=mobileProfileApplyJobs.get(tabId);
+  if(existing){await existing;return;}
   const job=(async()=>{
     const saved=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
     if(saved?.browser&&saved?.version)await applyMobileDeviceToTab(tabId,saved);
