@@ -4,6 +4,8 @@
   const $=id=>document.getElementById(id);
   const countries=[{"name":"United States","code":"US","lat":39.5,"lon":-98.35,"zoom":4},{"name":"United Kingdom","code":"GB","lat":54.5,"lon":-3.2,"zoom":5},{"name":"Germany","code":"DE","lat":51.2,"lon":10.4,"zoom":5},{"name":"France","code":"FR","lat":46.2,"lon":2.2,"zoom":5},{"name":"South Korea","code":"KR","lat":36.4,"lon":127.9,"zoom":6},{"name":"Georgia","code":"GE","lat":42.1,"lon":43.5,"zoom":6},{"name":"Israel","code":"IL","lat":31.5,"lon":34.8,"zoom":7},{"name":"Ukraine","code":"UA","lat":48.4,"lon":31.2,"zoom":5},{"name":"Poland","code":"PL","lat":52.1,"lon":19.1,"zoom":5},{"name":"Spain","code":"ES","lat":40.2,"lon":-3.7,"zoom":5},{"name":"Italy","code":"IT","lat":42.8,"lon":12.8,"zoom":5},{"name":"Netherlands","code":"NL","lat":52.2,"lon":5.3,"zoom":7},{"name":"Belgium","code":"BE","lat":50.6,"lon":4.7,"zoom":7},{"name":"Switzerland","code":"CH","lat":46.8,"lon":8.2,"zoom":7},{"name":"Austria","code":"AT","lat":47.6,"lon":14.1,"zoom":6},{"name":"Greece","code":"GR","lat":39.1,"lon":22.9,"zoom":6},{"name":"Turkey","code":"TR","lat":39,"lon":35,"zoom":5},{"name":"Romania","code":"RO","lat":45.9,"lon":24.9,"zoom":6},{"name":"Bulgaria","code":"BG","lat":42.7,"lon":25.5,"zoom":6},{"name":"Czechia","code":"CZ","lat":49.8,"lon":15.5,"zoom":6},{"name":"Hungary","code":"HU","lat":47.2,"lon":19.5,"zoom":6},{"name":"Portugal","code":"PT","lat":39.6,"lon":-8,"zoom":6},{"name":"Ireland","code":"IE","lat":53.2,"lon":-8,"zoom":6},{"name":"Norway","code":"NO","lat":64.5,"lon":11,"zoom":4},{"name":"Sweden","code":"SE","lat":62,"lon":15,"zoom":4},{"name":"Finland","code":"FI","lat":64,"lon":26,"zoom":4},{"name":"Denmark","code":"DK","lat":56,"lon":9.5,"zoom":6},{"name":"Canada","code":"CA","lat":56,"lon":-106,"zoom":3},{"name":"Mexico","code":"MX","lat":23.6,"lon":-102.5,"zoom":4},{"name":"Brazil","code":"BR","lat":-10,"lon":-52,"zoom":3},{"name":"Argentina","code":"AR","lat":-38,"lon":-64,"zoom":3},{"name":"Japan","code":"JP","lat":36.2,"lon":138.2,"zoom":5},{"name":"India","code":"IN","lat":22.5,"lon":79,"zoom":4},{"name":"United Arab Emirates","code":"AE","lat":24.2,"lon":54.3,"zoom":6},{"name":"Saudi Arabia","code":"SA","lat":23.9,"lon":45,"zoom":4},{"name":"Egypt","code":"EG","lat":26.8,"lon":30.8,"zoom":5},{"name":"South Africa","code":"ZA","lat":-29,"lon":24,"zoom":4},{"name":"Australia","code":"AU","lat":-25,"lon":134,"zoom":3},{"name":"New Zealand","code":"NZ","lat":-41,"lon":174,"zoom":5},{"name":"Singapore","code":"SG","lat":1.35,"lon":103.8,"zoom":10},{"name":"Thailand","code":"TH","lat":15.8,"lon":101,"zoom":5},{"name":"Indonesia","code":"ID","lat":-2,"lon":118,"zoom":4},{"name":"Malaysia","code":"MY","lat":4.2,"lon":102,"zoom":5},{"name":"Philippines","code":"PH","lat":12.9,"lon":122.8,"zoom":5},{"name":"Vietnam","code":"VN","lat":16.2,"lon":107.8,"zoom":5},{"name":"China","code":"CN","lat":35.9,"lon":104.2,"zoom":3},{"name":"Taiwan","code":"TW","lat":23.7,"lon":121,"zoom":7},{"name":"Hong Kong","code":"HK","lat":22.3,"lon":114.2,"zoom":10},{"name":"Kazakhstan","code":"KZ","lat":48,"lon":67,"zoom":3},{"name":"Armenia","code":"AM","lat":40.1,"lon":45,"zoom":7},{"name":"Azerbaijan","code":"AZ","lat":40.4,"lon":47.7,"zoom":7},{"name":"Moldova","code":"MD","lat":47,"lon":28.5,"zoom":7},{"name":"Serbia","code":"RS","lat":44,"lon":20.8,"zoom":6},{"name":"Croatia","code":"HR","lat":45.1,"lon":15.2,"zoom":6},{"name":"Cyprus","code":"CY","lat":35.1,"lon":33.3,"zoom":8}];
   const byCode=new Map(countries.map(c=>[c.code,c]));
+  globalThis.AutoMateGeoCountryList=countries;
+  globalThis.AutoMateGeoCountries=Object.fromEntries(countries.map(c=>[c.name,{label:c.name,code:c.code,latitude:c.lat,longitude:c.lon,zoom:c.zoom}]));
   const defaults={enabled:false,countryCode:'IL',country:'Israel',city:'Tel Aviv',latitude:32.0853,longitude:34.7818,accuracy:30,zoom:13};
   let settings={...defaults},center={lat:defaults.latitude,lon:defaults.longitude},zoom=13;
   let tileOrigin={left:0,top:0},drag=null,searchTimer=null,searchAbort=null,saveBusy=false,pendingSave=false;
@@ -61,7 +63,9 @@
       settings.country=byCode.get(settings.countryCode)?.name||settings.country;
       settings.accuracy=clamp(Number(settings.accuracy)||30,1,10000);
       settings.zoom=clamp(Math.round(zoom),2,18);
-      await chrome.storage.local.set({[KEY]:settings});
+      const stored=await chrome.storage.local.get('geoSyncSettings');
+      const proxySettings={...(stored.geoSyncSettings||{}),country:settings.country};
+      await chrome.storage.local.set({[KEY]:settings,geoSyncSettings:proxySettings});
       const result=await chrome.runtime.sendMessage({type:'GEO_LOCATION_UPDATE',location:settings});
       if(result?.error||result?.ok===false)throw new Error(result.error||'Could not apply browser geolocation.');
       status(settings.enabled
@@ -171,10 +175,18 @@
   }
   bindMap();
   (async()=>{
-    try{const saved=(await chrome.storage.local.get(KEY))[KEY];settings={...defaults,...(saved||{})};
+    try{
+      const saved=await chrome.storage.local.get([KEY,'geoSyncSettings']);
+      settings={...defaults,...(saved[KEY]||{})};
+      if(!saved[KEY]&&saved.geoSyncSettings?.country){
+        const match=countries.find(country=>country.name===saved.geoSyncSettings.country);
+        if(match){settings.countryCode=match.code;settings.country=match.name;settings.latitude=match.lat;settings.longitude=match.lon;settings.zoom=match.zoom;}
+      }
       if(!byCode.has(settings.countryCode))settings.countryCode=defaults.countryCode;
+      settings.country=byCode.get(settings.countryCode)?.name||settings.country;
       if(!validPoint(Number(settings.latitude),Number(settings.longitude))){settings.latitude=defaults.latitude;settings.longitude=defaults.longitude;}
       render();
+      await chrome.storage.local.set({geoSyncSettings:{...(saved.geoSyncSettings||{}),country:settings.country}});
       if(settings.enabled)await persist();
     }catch(error){status('Could not load location settings: '+error.message,true);}
   })();
