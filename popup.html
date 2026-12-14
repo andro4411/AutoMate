@@ -31,6 +31,25 @@
         <div><strong>Geo Sync</strong><small>Automatically find and verify a proxy for this browser profile.</small></div>
         <label class="switch"><input id="geoEnabled" type="checkbox" aria-label="Enable Geo Sync"><span class="switch-track"></span></label>
       </div>
+
+      <section class="geo-location-card" aria-labelledby="geoLocationTitle">
+        <div class="geo-location-head"><div><h2 id="geoLocationTitle">Browser geolocation</h2><p>Set a separate location for this AliasMode browser profile.</p></div>
+          <label class="switch"><input id="geoLocationEnabled" type="checkbox" aria-label="Enable browser geolocation"><span class="switch-track"></span></label>
+        </div>
+        <div class="geo-location-fields">
+          <label>Country<select id="geoLocationCountry" aria-label="Geolocation country"></select></label>
+          <label>City or place<div class="geo-location-search-wrap"><input id="geoLocationCity" type="search" placeholder="Search a city or address" autocomplete="off"><div id="geoLocationSuggestions" class="geo-location-suggestions" hidden></div></div></label>
+        </div>
+        <div class="geo-location-map-toolbar"><span>Choose a precise point on the map</span><div><button id="geoLocationZoomOut" type="button" aria-label="Zoom out">−</button><span id="geoLocationZoom">Zoom 13</span><button id="geoLocationZoomIn" type="button" aria-label="Zoom in">+</button></div></div>
+        <div id="geoLocationMap" class="geo-location-map" role="application" aria-label="Interactive OpenStreetMap. Drag to move, scroll to zoom, click to choose coordinates."></div>
+        <div class="geo-location-coordinate-grid">
+          <label>Latitude<input id="geoLocationLat" type="number" min="-90" max="90" step="0.000001"></label>
+          <label>Longitude<input id="geoLocationLon" type="number" min="-180" max="180" step="0.000001"></label>
+          <label>Accuracy (m)<input id="geoLocationAccuracy" type="number" min="1" max="10000" step="1"></label>
+        </div>
+        <p id="geoLocationStatus" class="geo-location-status" role="status" aria-live="polite">Choose a place or click the map.</p>
+        <small class="geo-location-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Place search by Photon.</small>
+      </section>
       <div id="geoControls">
         <div class="geo-sync-field"><label for="geoCountry">Country</label><select id="geoCountry" aria-label="Country"></select></div>
 <div class="geo-sync-mode-heading">Connection mode</div>
@@ -258,4 +277,4 @@
 <footer><button id="save" type="button" class="outline-button">Save defaults</button><button id="settingsFooterBack" type="button" class="outline-button" hidden>← Back to app</button><div class="footer-center"><span class="footer-tagline">Different Tabs. Different Actions.</span></div><span class="footer-right"><span id="saveHint" role="status" aria-live="polite"></span><a href="#" id="hubLink" class="hub-link">Automation Hub ↗</a><a href="#" id="settingsLink">Settings</a><a href="#" id="faqLink">Help & FAQ</a></span></footer>
 </div>
 <div class="rate-notice" id="rateNotice" role="status" aria-live="polite" hidden></div>
-<script src="localization.js"></script><script src="popup.js"></script><script src="geo-sync.js"></script></body></html>
+<script src="localization.js"></script><script src="popup.js"></script><script src="geo-sync.js"></script><script src="geo-location.js"></script></body></html>
