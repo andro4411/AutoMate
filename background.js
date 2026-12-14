@@ -2029,7 +2029,8 @@ chrome.tabs.onRemoved.addListener(id=>{
   if(capture)void releasePointCapture(publicPointLease(capture)).catch(()=>{});
 });
 chrome.tabs.onUpdated.addListener((id,change,tab)=>{
-  if(change.status==='loading'||change.status==='complete'||change.url)void applySavedGlobalMobileProfile(id);
+  if(change.status==='complete')void applySavedGlobalMobileProfile(id).then(()=>applySavedGeoLocation(id));
+  else if(change.status==='loading'||change.url)void applySavedGlobalMobileProfile(id);
   // Navigation creates a new document; reapply active-tab emulation after it loads.
   if(change.status==='complete'&&sessions.has(id))void setAutomationTabActive(id,true).catch(()=>false);
   if(change.status==='loading')void actionRecorder.stop(id,'Navigation ended recording. Saved actions are available in Sequence.').catch(()=>{});
