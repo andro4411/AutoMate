@@ -375,11 +375,16 @@ async function resetMobileDeviceForTab(tabId){
 }
 async function applyGeoLocationToTab(tabId,location){
   const tab=await chrome.tabs.get(tabId);
-  if(!/^https?:\\/\\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
+  if(!/^https?:\/\//i.test(tab.url||''))return {applied:false,reason:'unsupported-url'};
   if(pointCaptureLeases.has(tabId)||stalePointReleaseJobs.has(tabId))return {applied:false,reason:'debugger-busy'};
   const latitude=Number(location?.latitude),longitude=Number(location?.longitude),accuracy=Math.max(1,Math.min(10000,Number(location?.accuracy)||30));
   if(!Number.isFinite(latitude)||Math.abs(latitude)>90||!Number.isFinite(longitude)||Math.abs(longitude)>180)throw new Error('Invalid geolocation coordinates.');
-  const alreadyAttached=sessions.has(tabId)||mobileDeviceDebuggerTabs.has(tabId)||mobileDeviceProfileTabs.has(tabId);
+  let alreadyAttached=sessions.has(tabId)||mobileDeviceDebuggerTabs.has(tabId)||mobileDeviceProfileTabs.has(tabId)||pointCaptureLeases.has(tabId);
+  if(!alreadyAttached){
+    const targets=await chrome.debugger.getTargets();
+    alreadyAttached=targets.some(target=>target.tabId===tabId&&target.attached);
+    if(alreadyAttached)mobileDeviceDebuggerTabs.add(tabId);
+  }
   if(!alreadyAttached){
     await chrome.debugger.attach({tabId},'1.3');
     mobileDeviceDebuggerTabs.add(tabId);geoLocationDebuggerTabs.add(tabId);
@@ -389,7 +394,10 @@ async function applyGeoLocationToTab(tabId,location){
   return {applied:true};
 }
 async function clearGeoLocationFromTab(tabId){
-  if(!geoLocationAppliedTabs.has(tabId)&&!geoLocationDebuggerTabs.has(tabId))return {cleared:false};
+  const known=geoLocationAppliedTabs.has(tabId)||geoLocationDebuggerTabs.has(tabId);
+  const targets=known?[]:await chrome.debugger.getTargets().catch(()=>[]);
+  const attached=known||targets.some(target=>target.tabId===tabId&&target.attached);
+  if(!attached)return {cleared:false};
   await cdp(tabId,'Emulation.clearGeolocationOverride',{}).catch(()=>{});
   geoLocationAppliedTabs.delete(tabId);
   if(geoLocationDebuggerTabs.has(tabId)){
@@ -398,6 +406,13 @@ async function clearGeoLocationFromTab(tabId){
       mobileDeviceDebuggerTabs.delete(tabId);
       await chrome.debugger.detach({tabId}).catch(()=>{});
     }
+  }else if(!sessions.has(tabId)&&!mobileDeviceProfileTabs.has(tabId)&&!pointCaptureLeases.has(tabId)){
+    mobileDeviceDebuggerTabs.delete(tabId);
+    await chrome.debugger.detach({tabId}).catch(()=>{});
+  }else{
+    const profile=(await chrome.storage.local.get(GLOBAL_MOBILE_PROFILE_KEY))[GLOBAL_MOBILE_PROFILE_KEY];
+    if(profile?.geo&&Number.isFinite(Number(profile.geo.latitude))&&Number.isFinite(Number(profile.geo.longitude)))
+      await cdp(tabId,'Emulation.setGeolocationOverride',{latitude:Number(profile.geo.latitude),longitude:Number(profile.geo.longitude),accuracy:Math.max(100,Math.min(10000,Number(profile.geo.accuracy)||1200))}).catch(()=>{});
   }
   return {cleared:true};
 }
