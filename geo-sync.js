@@ -45,7 +45,7 @@
    }else status('Could not restore proxy: '+e.message);
   }finally{button.disabled=false;}
  }
- function render(){renderCountries();$('geoControls').hidden=false;text('geoSaveStatus','Saved automatically in this browser profile');}
+ function render(){renderCountries();text('geoSaveStatus','Saved automatically in this browser profile');}
  function setView(open){pane.hidden=!open;tab.classList.toggle('active',open);tab.setAttribute('aria-selected',String(open));document.querySelectorAll('[data-mode]').forEach(x=>{if(open)x.classList.remove('active');x.setAttribute('aria-selected',String(!open&&x.classList.contains('active')));});}
  $('geoFindConnect').addEventListener('click',connect);$('geoRestoreProxy').addEventListener('click',restore);
  tab.addEventListener('click',()=>setView(pane.hidden));document.querySelectorAll('[data-mode]').forEach(x=>x.addEventListener('click',()=>setView(false)));
