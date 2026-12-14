@@ -55,13 +55,18 @@
     if(!record||!Array.isArray(record.leases)||!record.leases.length)return record;
     const profileId=record.profileId||await getProfileId(),renewed=[];
     for(const lease of record.leases){
+      // Exit-IP leases are intentionally retired: profiles may share an exit IP.
+      if(String(lease.resourceKey||'').startsWith('ip://')){
+        await releaseLeases([lease],profileId);
+        continue;
+      }
       try{
         const result=await coordinatorRequest({operation:'heartbeat',profileId,leaseId:lease.leaseId});
         if(!result.ok)throw Error(result.error||'Lease expired');
         renewed.push({...lease,profileId});
       }catch(_){
         const replacement=await reserveResource(lease.resourceKey);
-        if(!replacement)throw Error('A proxy reservation was lost because another profile now owns the same proxy or exit IP.');
+        if(!replacement)throw Error('A proxy endpoint reservation was lost because another profile now owns the same endpoint.');
         renewed.push(replacement);
       }
     }
@@ -193,25 +198,35 @@
     }finally{cleanup();}
   }
   async function exitInfo(){
-    const settled=await Promise.allSettled([
-      lookup('https://ipapi.co/json/','ipapi.co'),
-      lookup('https://ipwho.is/','ipwho.is'),
-      lookup('https://ipinfo.io/json','ipinfo.io')
-    ]);
-    const checks=settled.filter(item=>item.status==='fulfilled').map(item=>item.value);
+    const providers=[
+      ['https://ipapi.co/json/','ipapi.co'],
+      ['https://ipwho.is/','ipwho.is'],
+      ['https://ipinfo.io/json','ipinfo.io']
+    ];
+    // Retry once when providers are temporarily inconsistent. Keep only the
+    // latest successful result from each provider so retries do not overweight it.
+    let latest=new Map();
+    for(let round=0;round<2;round++){
+      const settled=await Promise.allSettled(providers.map(([url,name])=>lookup(url,name)));
+      for(const item of settled)if(item.status==='fulfilled')latest.set(item.value.provider,item.value);
+      const current=[...latest.values()];
+      const counts=new Map();
+      for(const item of current)counts.set(item.ip,(counts.get(item.ip)||0)+1);
+      const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+      if(ranked.length&&ranked[0][1]>=2&&(ranked.length===1||ranked[0][1]>ranked[1][1])){
+        const ip=ranked[0][0],matching=current.filter(item=>item.ip===ip);
+        const codeCounts=new Map();
+        for(const item of matching)if(item.countryCode)codeCounts.set(item.countryCode,(codeCounts.get(item.countryCode)||0)+1);
+        const countryRanked=[...codeCounts.entries()].sort((a,b)=>b[1]-a[1]);
+        const countryCode=countryRanked.length===1?countryRanked[0][0]:
+          (countryRanked[0][1]>countryRanked[1][1]?countryRanked[0][0]:'');
+        return {ip,countryCode,checks:current};
+      }
+      if(round===0)await delay(350);
+    }
+    const checks=[...latest.values()];
     if(!checks.length)throw Error('All public IP verification services failed.');
-    const ipCounts=new Map();
-    for(const item of checks)ipCounts.set(item.ip,(ipCounts.get(item.ip)||0)+1);
-    const ranked=[...ipCounts.entries()].sort((a,b)=>b[1]-a[1]);
-    if(checks.length>1&&(ranked[0][1]<2||ranked[1]?.[1]===ranked[0][1]))
-      throw Error('Public IP verification services could not agree on the proxy exit IP.');
-    const ip=ranked[0][0],matching=checks.filter(item=>item.ip===ip);
-    const codeCounts=new Map();
-    for(const item of matching)codeCounts.set(item.countryCode,(codeCounts.get(item.countryCode)||0)+1);
-    const countryRanked=[...codeCounts.entries()].sort((a,b)=>b[1]-a[1]);
-    const countryCode=countryRanked.length===1?countryRanked[0][0]:
-      (countryRanked[0][1]>countryRanked[1][1]?countryRanked[0][0]:'');
-    return {ip,countryCode,checks};
+    throw Error('Public IP verification services still disagree after a retry. No proxy settings were changed.');
   }
   async function proxySnapshot(){
     const state=await chrome.proxy.settings.get({incognito:false});
@@ -336,7 +351,7 @@
       if(!prepared.hadActiveProxy)update[ORIGINAL_KEY]={value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()};
       await chrome.storage.local.set(update);await chrome.storage.local.remove(PREPARED_KEY);
       if(previous?.leases)await releaseLeases(previous.leases,previous.profileId);
-      return {ok:true,record,status:'Connected and verified: '+record.countryCode+'. Proxy endpoint and exit IP are reserved for this profile.'};
+      return {ok:true,record,status:'Connected and verified: '+record.countryCode+'. Proxy endpoint is reserved for this profile.'};
     }catch(error){
       try{await restoreSnapshot(prepared.snapshot);}catch(_){}
       await releaseLeases(commitLeases,commitProfileId);await chrome.storage.local.remove(PREPARED_KEY);
@@ -359,13 +374,14 @@
   }
   let applying=false,applyPromise=null,operationGeneration=0;
   async function ensureActiveLeases(record,profileId){
-    if(record?.leases?.length)return await renewLeaseSet({...record,profileId:record.profileId||profileId});
+    const renewed=record?.leases?.length
+      ?await renewLeaseSet({...record,profileId:record.profileId||profileId})
+      :record;
+    if(renewed?.leases?.some(lease=>String(lease.resourceKey||'').startsWith('proxy://')))return renewed;
     const endpoint='proxy://'+record.proxy.scheme+'://'+record.proxy.host+':'+record.proxy.port;
     const endpointLease=await reserveResource(endpoint);
-    if(!endpointLease)throw Error('The currently active proxy is already reserved by another browser profile.');
-    const ipLease=await reserveResource('ip://'+record.ip);
-    if(!ipLease){await releaseLeases([endpointLease],profileId);throw Error('The currently active exit IP is already reserved by another browser profile.');}
-    return {...record,profileId,leases:[endpointLease,ipLease]};
+    if(!endpointLease)throw Error('The currently active proxy endpoint is already reserved by another browser profile.');
+    return {...record,profileId,leases:[endpointLease]};
   }
   async function apply(){
     if(applying)throw Error('Geo Sync is already checking a proxy for this browser profile.');
@@ -392,7 +408,7 @@
         if(sameActiveRoute&&baseline.countryCode===target){
           const active=await ensureActiveLeases(saved[ACTIVE_KEY],profileId);
           await chrome.storage.local.set({[ACTIVE_KEY]:active});
-          return {ok:true,checked:0,record:active,status:'Already connected and verified: '+target+'. Its proxy endpoint and exit IP are reserved for this profile.'};
+          return {ok:true,checked:0,record:active,status:'Already connected and verified: '+target+'. Its proxy endpoint is reserved for this profile.'};
         }
         const pool=await candidates(target);
         if(!pool.list.length)return {ok:false,status:'No usable proxy candidates were found for the selected country. The existing browser connection was left unchanged.',sources:pool.sourceStats};
@@ -412,21 +428,15 @@
             pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
             continue;
           }
-          const ipLease=await reserveResource('ip://'+tested.record.ip);
-          if(!ipLease){
-            failedCandidates.set(endpointKey,Date.now());
-            await releaseLeases([endpointLease],profileId);
-            pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
-            continue;
-          }
-          pendingLeases.push(ipLease);
+          // Only the proxy endpoint is exclusive between profiles. Different
+          // endpoints are allowed to report the same public exit IP.
           failedCandidates.delete(endpointKey);
-          selected={...tested.record,profileId,leases:[endpointLease,ipLease]};
+          selected={...tested.record,profileId,leases:[endpointLease]};
           break;
         }
         if(!selected){
           await releaseLeases(pendingLeases,profileId);pendingLeases=[];
-          return {ok:false,checked,status:'No unused proxy with a unique exit IP passed verification for '+settings.country+'. Other profiles keep their reservations; your existing browser route was left unchanged.',sources:pool.sourceStats,candidateCount:pool.total};
+          return {ok:false,checked,status:'No available proxy endpoint passed verification for '+settings.country+'. Other profiles keep their reservations; your existing browser route was left unchanged.',sources:pool.sourceStats,candidateCount:pool.total};
         }
         if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
         if(mode==='manual'){
@@ -456,7 +466,7 @@
           await chrome.storage.local.set(activeState);
           if(saved[ACTIVE_KEY]?.leases)await releaseLeases(saved[ACTIVE_KEY].leases,saved[ACTIVE_KEY].profileId);
           pendingLeases=[];
-          return {ok:true,checked,record:selected,status:'Connected and verified: '+target+'. This proxy endpoint and exit IP are reserved for this browser profile.',sources:pool.sourceStats,candidateCount:pool.total};
+          return {ok:true,checked,record:selected,status:'Connected and verified: '+target+'. This proxy endpoint is reserved for this browser profile.',sources:pool.sourceStats,candidateCount:pool.total};
         }catch(error){
           try{await restoreSnapshot(operationSnapshot);}catch(_){}
           await releaseLeases(selected.leases,profileId);pendingLeases=[];
