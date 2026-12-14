@@ -195,7 +195,8 @@
   async function exitInfo(){
     const settled=await Promise.allSettled([
       lookup('https://ipapi.co/json/','ipapi.co'),
-      lookup('https://ipwho.is/','ipwho.is')
+      lookup('https://ipwho.is/','ipwho.is'),
+      lookup('https://ipinfo.io/json','ipinfo.io')
     ]);
     const checks=settled.filter(item=>item.status==='fulfilled').map(item=>item.value);
     if(!checks.length)throw Error('All public IP verification services failed.');
