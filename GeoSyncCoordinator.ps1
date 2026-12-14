@@ -41,7 +41,7 @@ function Handle-Request([string]$method, [string]$path, [string]$origin, [string
   if ($origin -and $origin -notmatch '^chrome-extension://[a-p]{32}$') {
     return @{ status = 403; reason = 'Forbidden'; body = @{ ok = $false; error = 'Only browser extensions may use this local service.' } }
   }
-  if ($method -eq 'OPTIONS') { return @{ status = 204; reason = 'No Content'; body = @{} } }
+  if ($method -eq 'OPTIONS') { return @{ status = 200; reason = 'OK'; body = @{} } }
   if ($method -ne 'POST' -or $path -ne '/api') {
     return @{ status = 404; reason = 'Not Found'; body = @{ ok = $false; error = 'Unknown endpoint.' } }
   }
