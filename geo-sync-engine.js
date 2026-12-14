@@ -5,12 +5,14 @@
   const SOURCES=[
     {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape',countryCase:'lower'},
     {id:'Proxifly country JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxifly',countryCase:'upper'},
-    {id:'Proxmint validated JSON',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'}
+    {id:'Proxmint validated JSON',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'},
+    {id:'Litport live verified JSON',url:'https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/all.json',parser:'litport'},
+    {id:'Proxy-Free checked JSON',url:'https://raw.githubusercontent.com/proxy-free/free-proxy-list/main/proxies.json',parser:'proxyfree'}
   ];
-  const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE"};
+  const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE","Israel":"IL","Ukraine":"UA","Poland":"PL","Spain":"ES","Italy":"IT","Netherlands":"NL","Belgium":"BE","Switzerland":"CH","Austria":"AT","Greece":"GR","Turkey":"TR","Romania":"RO","Bulgaria":"BG","Czechia":"CZ","Hungary":"HU","Portugal":"PT","Ireland":"IE","Norway":"NO","Sweden":"SE","Finland":"FI","Denmark":"DK","Canada":"CA","Mexico":"MX","Brazil":"BR","Argentina":"AR","Japan":"JP","India":"IN","United Arab Emirates":"AE","Saudi Arabia":"SA","Egypt":"EG","South Africa":"ZA","Australia":"AU","New Zealand":"NZ","Singapore":"SG","Thailand":"TH","Indonesia":"ID","Malaysia":"MY","Philippines":"PH","Vietnam":"VN","China":"CN","Taiwan":"TW","Hong Kong":"HK","Kazakhstan":"KZ","Armenia":"AM","Azerbaijan":"AZ","Moldova":"MD","Serbia":"RS","Croatia":"HR","Cyprus":"CY"};
   const sourceCache=new Map();
-  const SOURCE_CACHE_MS=180000;
-  const MAX_CANDIDATES=120, MAX_TESTS=12;
+  const SOURCE_CACHE_MS=90000;
+  const MAX_CANDIDATES=300, MAX_TESTS=30;
   const COORDINATOR_URL='http://127.0.0.1:32189/api';
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   let profileIdPromise=null;
@@ -87,7 +89,7 @@
   });
   chrome.runtime?.onStartup?.addListener(()=>renewAllLeases().catch(()=>{}));
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function get(url,ms=4500){
+  async function get(url,ms=6000){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
     try{
       const response=await fetch(url,{cache:'no-store',signal:controller.signal});
@@ -97,39 +99,45 @@
   async function jsonSource(source,country){
     const countryValue=source.countryCase==='upper'?String(country||'').toUpperCase():String(country||'').toLowerCase();
     const url=source.url.replace('{country}',countryValue);
-    const {response,cleanup}=await get(url,4500);
+    const {response,cleanup}=await get(url,6500);
     try{
       if(!response.ok)throw Error(source.id+' HTTP '+response.status);
       const data=await response.json();
-      return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:[]);
+      return Array.isArray(data)?data:(Array.isArray(data?.proxies)?data.proxies:(Array.isArray(data?.data)?data.data:[]));
     }finally{cleanup();}
   }
   function normalizeCandidate(raw,sourceId,requestedCountryCode){
     if(!raw||typeof raw!=='object')return null;
-    let scheme=String(raw.protocol||'').toLowerCase();
+    let scheme=String(raw.protocol||raw.type||'').toLowerCase();
     let host=String(raw.ip||raw.host||'').trim();
     let port=Number(raw.port);
-    if(sourceId==='proxifly'||sourceId==='proxmint'){
-      scheme=String(raw.protocol||'').toLowerCase();
-      host=String(raw.ip||'').trim();
+    if(raw.url&&!host){
+      try{const parsed=new URL(String(raw.url));scheme=scheme||parsed.protocol.replace(':','');host=parsed.hostname;port=port||Number(parsed.port);}catch(_){}
     }
+    if(scheme==='socks5h')scheme='socks5';
     if(!['http','https','socks5'].includes(scheme)||!host||!Number.isInteger(port)||port<1||port>65535)return null;
-    if(/[\s/@]/.test(host)||host.includes(':'))return null;
-    let countryCode=String(raw.country_code||raw.code||raw.country||raw.geolocation?.country||'').trim().toUpperCase();
+    if(/[\\s/@]/.test(host)||host.includes(':'))return null;
+    const rawCountry=String(raw.country_code||raw.countryCode||raw.code||raw.country||raw.geolocation?.country||'').trim();
+    let countryCode=rawCountry.toUpperCase();
     if(countryCode.length!==2){
-      const match=Object.entries(CODES).find(([name])=>name.toUpperCase()===countryCode);
+      const match=Object.entries(CODES).find(([name])=>name.toLowerCase()===rawCountry.toLowerCase());
       countryCode=match?match[1]:'';
     }
     if(!countryCode&&sourceId==='proxyscrape')countryCode=String(requestedCountryCode||'').toUpperCase();
-    const latency=Number(raw.latency_ms??raw.latencyMs??(Number(raw.latency_s)*1000));
-    const uptime=Number(raw.uptime_percent??raw.uptimePct??(Number(raw.uptime)*100));
+    const latency=Number(raw.latency_ms??raw.latency_median_ms??raw.latencyMs??(Number(raw.latency_s)*1000));
+    const uptime=Number(raw.uptime_percent??raw.uptime_7d??raw.uptime_24h??raw.uptimePct??raw.uptime);
+    const checkedRaw=raw.last_checked??raw.lastChecked??raw.checked_at??raw.pingAt;
+    let checkedAt=0;
+    if(typeof checkedRaw==='number')checkedAt=checkedRaw>1e12?checkedRaw:checkedRaw*1000;
+    else if(checkedRaw)checkedAt=Date.parse(checkedRaw)||0;
+    if(checkedAt&&Date.now()-checkedAt>12*60*60*1000)return null;
     const score=Number(raw.score??raw.reliability??0);
     return {proxy:{scheme,host,port},countryCode,
       latencyMs:Number.isFinite(latency)&&latency>0?latency:null,
       uptime:Number.isFinite(uptime)?uptime:null,
       score:Number.isFinite(score)?score:0,
       anonymity:String(raw.anonymity||'').toLowerCase(),
-      source:sourceId};
+      checkedAt,source:sourceId};
   }
   async function candidates(countryCode){
     const country=String(countryCode||'').toLowerCase(),cacheKey=String(countryCode||'').toUpperCase();
@@ -166,7 +174,7 @@
       if(!response.ok)throw Error(kind+' HTTP '+response.status);
       const data=await response.json();
       const ip=data.ip||data.ip_address;
-      const code=data.country_code||data.country_code2;
+      const code=data.country_code||data.country_code2||data.country;
       if(!ip||!code)throw Error(kind+' returned incomplete IP data');
       return {provider:kind,ip:String(ip),countryCode:String(code).toUpperCase()};
     }finally{cleanup();}
@@ -177,12 +185,19 @@
       lookup('https://ipwho.is/','ipwho.is')
     ]);
     const checks=settled.filter(item=>item.status==='fulfilled').map(item=>item.value);
-    if(!checks.length)throw Error('Both public IP verification services failed.');
-    const ips=[...new Set(checks.map(item=>item.ip))];
-    if(ips.length!==1)throw Error('IP verification services returned different exit IPs.');
-    const codes=checks.map(item=>item.countryCode);
-    const countryCode=codes.length===2&&codes[0]!==codes[1]?'':codes[0];
-    return {ip:ips[0],countryCode,checks};
+    if(!checks.length)throw Error('All public IP verification services failed.');
+    const ipCounts=new Map();
+    for(const item of checks)ipCounts.set(item.ip,(ipCounts.get(item.ip)||0)+1);
+    const ranked=[...ipCounts.entries()].sort((a,b)=>b[1]-a[1]);
+    if(checks.length>1&&(ranked[0][1]<2||ranked[1]?.[1]===ranked[0][1]))
+      throw Error('Public IP verification services could not agree on the proxy exit IP.');
+    const ip=ranked[0][0],matching=checks.filter(item=>item.ip===ip);
+    const codeCounts=new Map();
+    for(const item of matching)codeCounts.set(item.countryCode,(codeCounts.get(item.countryCode)||0)+1);
+    const countryRanked=[...codeCounts.entries()].sort((a,b)=>b[1]-a[1]);
+    const countryCode=countryRanked.length===1?countryRanked[0][0]:
+      (countryRanked[0][1]>countryRanked[1][1]?countryRanked[0][0]:'');
+    return {ip,countryCode,checks};
   }
   async function proxySnapshot(){
     const state=await chrome.proxy.settings.get({incognito:false});
