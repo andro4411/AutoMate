@@ -27,11 +27,6 @@
     <div class="run-scope-banner" id="runScopeBanner" hidden></div>
     <section id="geoSyncPane" class="geo-sync-pane" role="tabpanel" aria-labelledby="geoSyncTab" hidden>
       <div class="pane-heading"><span class="pane-icon" aria-hidden="true">◎</span><div><h1>Location</h1><p>One place for browser geolocation and proxy routing in this profile.</p></div></div>
-      <div class="geo-sync-enable-card">
-        <div><strong>Proxy connection</strong><small>Find, verify and connect a proxy in the country selected below.</small></div>
-        <label class="switch"><input id="geoEnabled" type="checkbox" aria-label="Enable proxy connection"><span class="switch-track"></span></label>
-      </div>
-
       <section class="geo-location-card" aria-labelledby="geoLocationTitle">
         <div class="geo-location-head"><div><h2 id="geoLocationTitle">Browser geolocation</h2><p>The same country selection is used for proxy discovery. Choose a city or a precise point on the map.</p></div>
           <label class="switch"><input id="geoLocationEnabled" type="checkbox" aria-label="Enable browser geolocation"><span class="switch-track"></span></label>
@@ -40,9 +35,9 @@
           <label>Country<select id="geoLocationCountry" aria-label="Geolocation country"></select></label>
           <label>City or place<div class="geo-location-search-wrap"><input id="geoLocationCity" type="search" placeholder="Search a city or address" autocomplete="off"><div id="geoLocationSuggestions" class="geo-location-suggestions" hidden></div></div></label>
         </div>
-        <div class="geo-location-map-toolbar"><span>Choose a precise point on the map</span><div><button id="geoLocationZoomOut" type="button" aria-label="Zoom out">−</button><span id="geoLocationZoom">Zoom 13</span><button id="geoLocationZoomIn" type="button" aria-label="Zoom in">+</button></div></div>
+        <div id="geoLocationMapToolbar" class="geo-location-map-toolbar"><span>Choose a precise point on the map</span><div><button id="geoLocationZoomOut" type="button" aria-label="Zoom out">−</button><span id="geoLocationZoom">Zoom 13</span><button id="geoLocationZoomIn" type="button" aria-label="Zoom in">+</button></div></div>
         <div id="geoLocationMap" class="geo-location-map" role="application" aria-label="Interactive OpenStreetMap. Drag to move, scroll to zoom, click to choose coordinates."></div>
-        <div class="geo-location-coordinate-grid">
+        <div id="geoLocationCoordinateGrid" class="geo-location-coordinate-grid">
           <label>Latitude<input id="geoLocationLat" type="number" min="-90" max="90" step="0.000001"></label>
           <label>Longitude<input id="geoLocationLon" type="number" min="-180" max="180" step="0.000001"></label>
           <label>Accuracy (m)<input id="geoLocationAccuracy" type="number" min="1" max="10000" step="1"></label>
@@ -51,13 +46,6 @@
         <small class="geo-location-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Place search by Photon.</small>
       </section>
       <div id="geoControls">
-        
-<div class="geo-sync-mode-heading">Proxy selection mode</div>
-        <div class="geo-sync-mode-list">
-          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="automatic" checked><span><strong>Automatic</strong><small>Find a working proxy in the selected country and reserve it for this profile.</small></span></label>
-          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="manual"><span><strong>Manual</strong><small>Verify and reserve a proxy, then ask before connecting.</small></span></label>
-        </div>
-        <div class="geo-sync-location"><span>Proxy destination</span><strong id="geoSelectedLocation">Germany</strong><small id="geoModeDescription"></small></div>
         <div class="geo-sync-actions">
           <button id="geoFindConnect" class="primary-button" type="button">Find and connect proxy</button>
           <button id="geoRestoreProxy" class="outline-button" type="button">Restore previous proxy</button>
@@ -65,7 +53,6 @@
         <div class="geo-sync-engine-note"><strong>Connection status</strong><p id="geoConnectionStatus" role="status" aria-live="polite">Proxy engine can discover, test and configure a proxy for this browser profile.</p><small id="geoConnectionDetails"></small></div>
       <small class="geo-sync-attribution">Sources: <a href="https://github.com/ProxyScrape/free-proxy-list" target="_blank" rel="noreferrer">ProxyScrape</a>, <a href="https://github.com/proxifly/free-proxy-list" target="_blank" rel="noreferrer">Proxifly</a>, <a href="https://github.com/proxmint/free-proxy-list" target="_blank" rel="noreferrer">Proxmint</a>, <a href="https://github.com/litportnet/free-proxy-list" target="_blank" rel="noreferrer">Litport</a> and <a href="https://github.com/proxy-free/free-proxy-list" target="_blank" rel="noreferrer">Proxy-Free</a>. Public proxies are unstable; avoid signing in to sensitive accounts through them.</small>
       </div>
-      <div id="geoDisabledNote" class="geo-sync-disabled" hidden>Geo Sync is off. Your other AutoMate features continue to work.</div>
       <div id="geoSaveStatus" class="geo-sync-save-status" role="status" aria-live="polite">Saved automatically in this Chrome profile</div>
     </section>
     <section id="keyPane" role="tabpanel" aria-labelledby="tab-key">
