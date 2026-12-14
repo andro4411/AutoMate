@@ -582,3 +582,28 @@ html.is-collapsed, .is-collapsed body { width: 440px; height: auto; }
 .geo-sync-actions .primary-button{background:var(--accent);border-color:var(--accent);color:#fff}
 .geo-sync-actions button:disabled{opacity:.55;cursor:wait}
 .geo-sync-engine-note small{display:block;margin-top:6px;color:var(--muted);font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+
+/* Independent per-profile browser geolocation and interactive map */
+.geo-location-card{margin:12px 0 14px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface);min-width:0}
+.geo-location-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.geo-location-head h2{margin:0 0 3px;font-size:12px;font-weight:650;color:var(--text)}
+.geo-location-head p{margin:0;color:var(--muted);font-size:10px;line-height:1.4}
+.geo-location-fields{display:grid;grid-template-columns:145px minmax(0,1fr);gap:9px;margin-bottom:10px}
+.geo-location-fields>label,.geo-location-coordinate-grid>label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:10px}
+.geo-location-fields select,.geo-location-fields input,.geo-location-coordinate-grid input{width:100%;height:32px;min-width:0;font-size:10.5px}
+.geo-location-search-wrap{position:relative;min-width:0}
+.geo-location-suggestions{position:absolute;z-index:30;top:calc(100% + 3px);left:0;right:0;max-height:170px;overflow:auto;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);box-shadow:0 8px 22px #10243c24}
+.geo-location-suggestion{display:block;width:100%;padding:8px 9px;border:0;border-radius:0;background:transparent;text-align:left;font-size:10px;line-height:1.4}
+.geo-location-suggestion+.geo-location-suggestion{border-top:1px solid var(--line)}
+.geo-location-suggestion:hover{background:var(--accent-soft);color:var(--accent-ink)}
+.geo-location-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0 6px;color:var(--muted);font-size:10px}
+.geo-location-map-toolbar>div{display:flex;align-items:center;gap:7px}
+.geo-location-map-toolbar button{width:27px;height:25px;padding:0;font-size:16px;line-height:1}
+.geo-location-map{position:relative;width:100%;height:230px;overflow:hidden;border:1px solid var(--line-strong);border-radius:8px;background:#e8edf2;cursor:crosshair;touch-action:none;user-select:none}
+.geo-map-tile{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+.geo-map-marker{position:absolute;width:17px;height:17px;margin:-17px 0 0 -8.5px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#e33b4b;box-shadow:0 1px 5px #0008;transform:rotate(-45deg);pointer-events:none}
+.geo-location-coordinate-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:9px}
+.geo-location-status{margin:8px 0 2px;color:var(--muted);font-size:10px;line-height:1.45}
+.geo-location-status.is-error{color:var(--danger)}
+.geo-location-attribution{display:block;margin-top:5px;color:var(--muted);font-size:9px}
+.geo-location-attribution a{color:var(--accent-ink)}
