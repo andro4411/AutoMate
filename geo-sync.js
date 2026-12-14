@@ -66,7 +66,15 @@
   async function restore(){
     const button=$('geoRestoreProxy');button.disabled=true;
     try{showResult(await request('GEO_SYNC_RESTORE'));}
-    catch(error){connectionStatus('Could not restore proxy: '+error.message);}
+    catch(error){
+      if(error.message.includes('active proxy but no valid original snapshot')){
+        const accepted=confirm('The original proxy snapshot is missing.\n\nAutoMate can clear only its own proxy override and return Chromium to the underlying proxy configuration. This cannot reconstruct a custom route that existed only in a removed extension setting. Continue with recovery?');
+        if(accepted){
+          try{showResult(await request('GEO_SYNC_RECOVER'));}
+          catch(recoveryError){connectionStatus('Recovery could not be completed: '+recoveryError.message);}
+        }else connectionStatus('Recovery cancelled. Browser proxy settings were left unchanged.');
+      }else connectionStatus('Could not restore proxy: '+error.message);
+    }
     finally{button.disabled=false;}
   }
   function render(){
