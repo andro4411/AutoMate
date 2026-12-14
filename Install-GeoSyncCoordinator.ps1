@@ -11,6 +11,6 @@ $command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidde
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 New-Item -Path $runKey -Force | Out-Null
 Set-ItemProperty -Path $runKey -Name 'AutoMateGeoSyncCoordinator' -Value $command
-Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',$target)
+Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ' + $quote + $target + $quote)
 Write-Host 'AutoMate Geo Sync Coordinator installed and started.'
 Write-Host 'It will start automatically when you sign in to Windows.'
