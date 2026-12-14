@@ -13,7 +13,7 @@
   const sourceCache=new Map();
   const failedCandidates=new Map();
   const SOURCE_CACHE_MS=90000;
-  const MAX_CANDIDATES=300, MAX_TESTS=30;
+  const MAX_CANDIDATES=300, MAX_TESTS=24;
   const COORDINATOR_URL='http://127.0.0.1:32189/api';
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   let profileIdPromise=null;
@@ -182,7 +182,7 @@
     return {list:available.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size,skippedRecentlyFailed:list.length-available.length};
   }
   async function lookup(url,kind){
-    const {response,cleanup}=await get(url,3200);
+    const {response,cleanup}=await get(url,2200);
     try{
       if(!response.ok)throw Error(kind+' HTTP '+response.status);
       const data=await response.json();
