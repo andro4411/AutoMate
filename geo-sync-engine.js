@@ -209,8 +209,16 @@
     const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY,PREPARED_KEY]);
     const profileId=await getProfileId();
     if(!saved[ORIGINAL_KEY]){
+      const prepared=saved[PREPARED_KEY];
+      if(saved[ACTIVE_KEY]&&prepared?.hadActiveProxy===false&&prepared.snapshot?.value){
+        await restoreSnapshot(prepared.snapshot);
+        await releaseLeases(saved[ACTIVE_KEY]?.leases,profileId);
+        await releaseLeases(prepared.leases,prepared.profileId||profileId);
+        await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
+        return {ok:true,status:'The original route was recovered from the pending connection snapshot. Shared reservations were released.'};
+      }
       if(saved[ACTIVE_KEY])throw Error('Geo Sync has an active proxy but no valid original snapshot. Browser proxy settings were left untouched.');
-      await releaseLeases(saved[PREPARED_KEY]?.leases,profileId);
+      await releaseLeases(prepared?.leases,prepared?.profileId||profileId);
       await chrome.storage.local.remove(PREPARED_KEY);
       return {ok:true,status:'No Geo Sync proxy was active; browser proxy settings were left unchanged.'};
     }
@@ -219,6 +227,40 @@
     await releaseLeases(saved[PREPARED_KEY]?.leases,profileId);
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
     return {ok:true,status:'The previous browser proxy configuration was restored and shared reservations were released.'};
+  }
+  async function recover(){
+    operationGeneration++;
+    if(applyPromise){try{await applyPromise;}catch(_){}}
+    const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY,PREPARED_KEY]);
+    const profileId=await getProfileId();
+    if(saved[ORIGINAL_KEY]?.value&&typeof saved[ORIGINAL_KEY].value.mode==='string')return restore();
+    const active=saved[ACTIVE_KEY],prepared=saved[PREPARED_KEY];
+    if(!active){
+      await releaseLeases(prepared?.leases,prepared?.profileId||profileId);
+      await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
+      return {ok:true,status:'Stale Geo Sync records were cleared. Browser proxy settings were not changed.'};
+    }
+    const current=await proxySnapshot();
+    const configured=current.value?.rules?.singleProxy;
+    const proxy=active.proxy;
+    const sameActiveRoute=!!(proxy&&configured&&proxy.scheme===configured.scheme&&proxy.host===configured.host&&Number(proxy.port)===Number(configured.port));
+    if(!sameActiveRoute){
+      await releaseLeases(active.leases,active.profileId||profileId);
+      await releaseLeases(prepared?.leases,prepared?.profileId||profileId);
+      await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
+      return {ok:true,status:'The saved active-proxy record was stale. Existing browser proxy settings were preserved and Geo Sync reservations were released.'};
+    }
+    if(current.levelOfControl!=='controlled_by_this_extension')
+      throw Error('The active proxy is not controlled by AutoMate. Browser settings were not changed; check AliasMode or another proxy extension.');
+    await chrome.proxy.settings.clear({scope:'regular'});
+    await delay(150);
+    const after=await chrome.proxy.settings.get({incognito:false});
+    if(after.levelOfControl==='controlled_by_this_extension')
+      throw Error('Chromium did not release the Geo Sync proxy override. Stored recovery data was kept.');
+    await releaseLeases(active.leases,active.profileId||profileId);
+    await releaseLeases(prepared?.leases,prepared?.profileId||profileId);
+    await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
+    return {ok:true,status:'The Geo Sync proxy override was cleared. Chromium has returned to its underlying proxy configuration; verify the AliasMode route before reconnecting.'};
   }
   async function cancelPrepared(){
     const saved=await chrome.storage.local.get(PREPARED_KEY);
@@ -250,6 +292,9 @@
     try{
       const renewedPrepared=await renewLeaseSet(prepared);
       commitLeases=renewedPrepared.leases;commitProfileId=renewedPrepared.profileId;
+      if(!prepared.hadActiveProxy)await chrome.storage.local.set({[ORIGINAL_KEY]:{
+        value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()
+      }});
       await setProxy(prepared.record.proxy);
       const exit=await exitInfo();
       if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target){
@@ -362,6 +407,9 @@
             sources:pool.sourceStats,candidateCount:pool.total};
         }
         try{
+          if(!hasActiveProxy)await chrome.storage.local.set({[ORIGINAL_KEY]:{
+            value:operationSnapshot.value,levelOfControl:operationSnapshot.levelOfControl,savedAt:Date.now()
+          }});
           await setProxy(selected.proxy);
           const finalExit=await exitInfo();
           if(finalExit.ip!==selected.ip||finalExit.countryCode!==target){
@@ -393,7 +441,7 @@
     finally{applying=false;applyPromise=null;}
   }
   globalThis.AutoMateGeoSync={
-    apply,restore,commitPrepared,cancelPrepared,
+    apply,restore,recover,commitPrepared,cancelPrepared,
     async status(){
       const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]);
       const level=await chrome.proxy.settings.get({incognito:false});
