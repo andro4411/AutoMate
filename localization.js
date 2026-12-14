@@ -873,6 +873,15 @@
 });
   Object.assign(translations, {"Apply to this tab":"Применить к этой вкладке"});
   Object.assign(translations, {
+    'Location':'Местоположение',
+    'Location settings':'Настройки местоположения',
+    'One place for browser geolocation and proxy routing in this profile.':'Единые настройки геолокации браузера и прокси для этого профиля.',
+    'Proxy connection':'Подключение прокси',
+    'Find, verify and connect a proxy in the country selected below.':'Найти, проверить и подключить прокси для выбранной ниже страны.',
+    'Browser geolocation':'Геолокация браузера',
+    'The same country selection is used for proxy discovery. Choose a city or a precise point on the map.':'Выбранная страна используется и для поиска прокси. Укажите город или точку на карте.',
+    'Proxy selection mode':'Режим выбора прокси',
+    'Proxy destination':'Страна прокси',
     'Geo Sync':'Geo Sync',
     'Independent geographic settings for this Chrome profile.':'Независимые настройки географии для этого профиля Chrome.',
     'Automatically find and verify a proxy for this browser profile.':'Автоматически находить и проверять прокси для этого профиля браузера.',
