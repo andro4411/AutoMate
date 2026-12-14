@@ -87,7 +87,7 @@
   });
   chrome.runtime?.onStartup?.addListener(()=>renewAllLeases().catch(()=>{}));
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function get(url,ms=4500){  async function get(url,ms=4500){
+  async function get(url,ms=4500){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
     try{
       const response=await fetch(url,{cache:'no-store',signal:controller.signal});
@@ -281,7 +281,7 @@
     return {ok:true,record:{proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,
       source:item.source,latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,checkedAt:Date.now()}};
   }
-  let applying=false,applyPromise=null,operationGeneration=0;  let applying=false,applyPromise=null,operationGeneration=0;
+  let applying=false,applyPromise=null,operationGeneration=0;
   async function ensureActiveLeases(record,profileId){
     if(record?.leases?.length)return await renewLeaseSet({...record,profileId:record.profileId||profileId});
     const endpoint='proxy://'+record.proxy.scheme+'://'+record.proxy.host+':'+record.proxy.port;
