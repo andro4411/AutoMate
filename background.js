@@ -1831,6 +1831,9 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
       case 'GEO_SYNC_RESTORE':
         if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
         return AutoMateGeoSync.restore();
+      case 'GEO_SYNC_RECOVER':
+        if(!isExtensionUiSender(sender))throw new Error('Confirm Geo Sync recovery from the AutoMate popup.');
+        return AutoMateGeoSync.recover();
       case 'GEO_SYNC_STATUS':
         if(!isExtensionUiSender(sender))throw new Error('Open Geo Sync from the AutoMate popup.');
         return AutoMateGeoSync.status();
