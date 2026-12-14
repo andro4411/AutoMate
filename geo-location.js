@@ -6,7 +6,7 @@
   const byCode=new Map(countries.map(c=>[c.code,c]));
   const defaults={enabled:false,countryCode:'IL',country:'Israel',city:'Tel Aviv',latitude:32.0853,longitude:34.7818,accuracy:30,zoom:13};
   let settings={...defaults},center={lat:defaults.latitude,lon:defaults.longitude},zoom=13;
-  let tileOrigin={left:0,top:0},drag=null,searchTimer=null,searchAbort=null,saveBusy=false;
+  let tileOrigin={left:0,top:0},drag=null,searchTimer=null,searchAbort=null,saveBusy=false,pendingSave=false;
   const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
   const validPoint=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
   function worldPoint(lat,lon,z){
@@ -54,7 +54,7 @@
   }
   function status(message,error=false){const el=$('geoLocationStatus');if(el){el.textContent=message;el.classList.toggle('is-error',error);}}
   async function persist(){
-    if(saveBusy)return;saveBusy=true;
+    if(saveBusy){pendingSave=true;return;}saveBusy=true;
     try{
       settings.country=byCode.get(settings.countryCode)?.name||settings.country;
       settings.accuracy=clamp(Number(settings.accuracy)||30,1,10000);
@@ -66,7 +66,7 @@
         ?'Location saved and applied to '+(result.applied||0)+' open tabs.'
         :'Location saved. Browser geolocation override is off.');
     }catch(error){status('Could not save location: '+error.message,true);}
-    finally{saveBusy=false;}
+    finally{saveBusy=false;if(pendingSave){pendingSave=false;void persist();}}
   }
   function selectCountry(code){
     const c=byCode.get(code);if(!c)return;
@@ -112,7 +112,7 @@
       const response=await fetch('https://photon.komoot.io/reverse?lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon),{cache:'no-store'});
       if(!response.ok)return;
       const data=await response.json(),p=data.features?.[0]?.properties;
-      if(p){settings.city=p.name||p.street||p.city||p.county||'Pinned location';$('geoLocationCity').value=settings.city;}
+      if(p){settings.city=p.name||p.street||p.city||p.county||'Pinned location';$('geoLocationCity').value=settings.city;void persist();}
     }catch(_){}
   }
   function mapClick(event){
@@ -136,9 +136,9 @@
       else mapClick(e);
     });
     map.addEventListener('pointercancel',()=>{drag=null;});
-    map.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+(e.deltaY<0?1:-1),2,18);renderMap();},{passive:false});
-    $('geoLocationZoomIn').addEventListener('click',()=>{zoom=clamp(zoom+1,2,18);renderMap();});
-    $('geoLocationZoomOut').addEventListener('click',()=>{zoom=clamp(zoom-1,2,18);renderMap();});
+    map.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+(e.deltaY<0?1:-1),2,18);renderMap();void persist();},{passive:false});
+    $('geoLocationZoomIn').addEventListener('click',()=>{zoom=clamp(zoom+1,2,18);renderMap();void persist();});
+    $('geoLocationZoomOut').addEventListener('click',()=>{zoom=clamp(zoom-1,2,18);renderMap();void persist();});
   }
   function render(){
     $('geoLocationEnabled').checked=!!settings.enabled;
@@ -175,5 +175,7 @@
       if(settings.enabled)await persist();
     }catch(error){status('Could not load location settings: '+error.message,true);}
   })();
+  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>renderMap());observer.observe($('geoLocationMap'));}
+  $('geoSyncTab').addEventListener('click',()=>requestAnimationFrame(renderMap));
   window.addEventListener('resize',()=>renderMap());
 })();
