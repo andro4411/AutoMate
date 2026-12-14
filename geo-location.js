@@ -161,7 +161,7 @@
     $('geoLocationStatus').textContent=enabled?'Browser geolocation is enabled for this profile.':'Browser geolocation is disabled.';
   }
   $('geoLocationCountry').replaceChildren(...countries.map(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name;return o;}));
-  $('geoLocationEnabled').addEventListener('change',()=>{settings.enabled=$('geoLocationEnabled').checked;void persist();});
+  $('geoLocationEnabled').addEventListener('change',()=>{settings.enabled=$('geoLocationEnabled').checked;$('geoLocationContent').hidden=!settings.enabled;void persist();});
   $('geoLocationCountry').addEventListener('change',e=>selectCountry(e.target.value));
   $('geoLocationCity').addEventListener('input',()=>{
     clearTimeout(searchTimer);searchTimer=setTimeout(searchCity,350);
