@@ -282,97 +282,109 @@
       source:item.source,latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,checkedAt:Date.now()}};
   }
   let applying=false,applyPromise=null,operationGeneration=0;  let applying=false,applyPromise=null,operationGeneration=0;
+  async function ensureActiveLeases(record,profileId){
+    if(record?.leases?.length)return await renewLeaseSet({...record,profileId:record.profileId||profileId});
+    const endpoint='proxy://'+record.proxy.scheme+'://'+record.proxy.host+':'+record.proxy.port;
+    const endpointLease=await reserveResource(endpoint);
+    if(!endpointLease)throw Error('The currently active proxy is already reserved by another browser profile.');
+    const ipLease=await reserveResource('ip://'+record.ip);
+    if(!ipLease){await releaseLeases([endpointLease],profileId);throw Error('The currently active exit IP is already reserved by another browser profile.');}
+    return {...record,profileId,leases:[endpointLease,ipLease]};
+  }
   async function apply(){
     if(applying)throw Error('Geo Sync is already checking a proxy for this browser profile.');
     applying=true;
     const generation=++operationGeneration;
     const run=(async()=>{
-    let operationSnapshot=null;
-    try{
-      const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY]),settings=saved[KEY]||{};
-      if(!settings.enabled)throw Error('Turn on Geo Sync before connecting.');
-      const target=CODES[settings.country];if(!target)throw Error('Unsupported country.');
-      if(!settings.city)throw Error('Choose a city before connecting.');
-      if(!['strict','automatic','manual'].includes(settings.mode))throw Error('Invalid Geo Sync connection mode.');
-      operationSnapshot=await proxySnapshot();
-      const hasActiveProxy=!!saved[ACTIVE_KEY];
-      const originalSnapshot=saved[ORIGINAL_KEY];
-      if(hasActiveProxy&&(!originalSnapshot?.value||typeof originalSnapshot.value.mode!=='string')){
-        throw Error('Geo Sync has an active proxy but its original browser proxy snapshot is missing or invalid. Restore was not attempted and browser settings were left unchanged.');
-      }
-      let baseline;
-      try{baseline=await exitInfo();}
-      catch(error){
-        throw Error('Could not verify the current public IP before testing proxies. The existing browser connection was left unchanged: '+error.message);
-      }
-      const activeProxy=saved[ACTIVE_KEY]?.proxy;
-      const currentProxy=operationSnapshot.value?.rules?.singleProxy;
-      const sameActiveRoute=activeProxy&&currentProxy&&
-        activeProxy.scheme===currentProxy.scheme&&activeProxy.host===currentProxy.host&&Number(activeProxy.port)===Number(currentProxy.port);
-      const currentLocationValid=baseline.countryCode===target&&
-        (settings.mode==='automatic'||cityVerified(baseline.checks,settings.city));
-      if(sameActiveRoute&&currentLocationValid){
-        return {ok:true,checked:0,record:saved[ACTIVE_KEY],
-          status:'Already connected and verified: '+target+(baseline.city?', '+baseline.city:'')+'.'};
-      }
-      const pool=await candidates(target,settings.city,settings.mode);
-      if(!pool.list.length){
-        return {ok:false,status:'No usable proxy candidates were found for the selected country. The existing browser connection was left unchanged.',sources:pool.sourceStats};
-      }
-      let checked=0,countryFallback=null,selected=null;
-      for(const item of pool.list){
-        checked++;
-        const tested=await testCandidate(item,target,settings.city,baseline.ip,settings.mode,operationSnapshot);
-        if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
-        if(tested.ok){selected=tested.record;break;}
-        if(tested.countryFallback&&!countryFallback)countryFallback=tested.countryFallback;
-      }
-      if(!selected&&settings.mode==='automatic'&&countryFallback)selected=countryFallback;
-      if(!selected){
-        return {ok:false,checked,status:'No proxy was verified for '+settings.city+', '+settings.country+'. No other location was selected, and the existing browser connection was left unchanged.',sources:pool.sourceStats};
-      }
-      if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
-      if(settings.mode==='manual'){
-        const prepared={record:selected,target,city:settings.city,snapshot:operationSnapshot,
-          hadActiveProxy:hasActiveProxy,preparedAt:Date.now()};
-        await chrome.storage.local.set({[PREPARED_KEY]:prepared});
-        return {ok:true,prepared:true,checked,record:selected,
-          status:'A proxy passed the live checks. Your browser route has not been changed; confirm to connect.',
-          sources:pool.sourceStats,candidateCount:pool.total};
-      }
+      let operationSnapshot=null,pendingLeases=[];
       try{
-        await setProxy(selected.proxy);
-        const finalExit=await exitInfo();
-        const finalCity=cityVerified(finalExit.checks,settings.city);
-        if(finalExit.ip!==selected.ip||finalExit.countryCode!==target||
-          (settings.mode!=='automatic'&&!finalCity)){
-          await restoreSnapshot(operationSnapshot);
+        const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY]),settings=saved[KEY]||{};
+        if(!settings.enabled)throw Error('Turn on Geo Sync before connecting.');
+        const target=CODES[settings.country];if(!target)throw Error('Unsupported country.');
+        if(!['automatic','manual'].includes(settings.mode))throw Error('Invalid Geo Sync connection mode.');
+        const profileId=await getProfileId();
+        operationSnapshot=await proxySnapshot();
+        const hasActiveProxy=!!saved[ACTIVE_KEY],originalSnapshot=saved[ORIGINAL_KEY];
+        if(hasActiveProxy&&(!originalSnapshot?.value||typeof originalSnapshot.value.mode!=='string'))
+          throw Error('Geo Sync has an active proxy but its original browser proxy snapshot is missing or invalid. Browser settings were left unchanged.');
+        let baseline;
+        try{baseline=await exitInfo();}
+        catch(error){throw Error('Could not verify the current public IP before testing proxies. The existing browser connection was left unchanged: '+error.message);}
+        const activeProxy=saved[ACTIVE_KEY]?.proxy,currentProxy=operationSnapshot.value?.rules?.singleProxy;
+        const sameActiveRoute=activeProxy&&currentProxy&&activeProxy.scheme===currentProxy.scheme&&
+          activeProxy.host===currentProxy.host&&Number(activeProxy.port)===Number(currentProxy.port);
+        if(sameActiveRoute&&baseline.countryCode===target){
+          const active=await ensureActiveLeases(saved[ACTIVE_KEY],profileId);
+          await chrome.storage.local.set({[ACTIVE_KEY]:active});
+          return {ok:true,checked:0,record:active,status:'Already connected and verified: '+target+'. Its proxy endpoint and exit IP are reserved for this profile.'};
+        }
+        const pool=await candidates(target);
+        if(!pool.list.length)return {ok:false,status:'No usable proxy candidates were found for the selected country. The existing browser connection was left unchanged.',sources:pool.sourceStats};
+        let checked=0,selected=null;
+        for(const item of pool.list){
+          if(checked>=MAX_TESTS)break;
+          const endpointKey='proxy://'+item.proxy.scheme+'://'+item.proxy.host+':'+item.proxy.port;
+          const endpointLease=await reserveResource(endpointKey);
+          if(!endpointLease)continue;
+          pendingLeases.push(endpointLease);
+          checked++;
+          const tested=await testCandidate(item,target,baseline.ip,operationSnapshot);
+          if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
+          if(!tested.ok){
+            await releaseLeases([endpointLease],profileId);
+            pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
+            continue;
+          }
+          const ipLease=await reserveResource('ip://'+tested.record.ip);
+          if(!ipLease){
+            await releaseLeases([endpointLease],profileId);
+            pendingLeases=pendingLeases.filter(lease=>lease.leaseId!==endpointLease.leaseId);
+            continue;
+          }
+          pendingLeases.push(ipLease);
+          selected={...tested.record,profileId,leases:[endpointLease,ipLease]};
+          break;
+        }
+        if(!selected){
+          await releaseLeases(pendingLeases,profileId);pendingLeases=[];
+          return {ok:false,checked,status:'No unused proxy with a unique exit IP passed verification for '+settings.country+'. Other profiles keep their reservations; your existing browser route was left unchanged.',sources:pool.sourceStats,candidateCount:pool.total};
+        }
+        if(generation!==operationGeneration)throw Error('Geo Sync connection attempt was cancelled.');
+        if(settings.mode==='manual'){
+          const prepared={record:selected,target,snapshot:operationSnapshot,hadActiveProxy:hasActiveProxy,
+            profileId,leases:selected.leases,preparedAt:Date.now()};
+          await chrome.storage.local.set({[PREPARED_KEY]:prepared});
+          pendingLeases=[];
+          return {ok:true,prepared:true,checked,record:selected,
+            status:'A proxy passed the live IP and country checks. It is reserved for this profile; confirm to connect.',
+            sources:pool.sourceStats,candidateCount:pool.total};
+        }
+        try{
+          await setProxy(selected.proxy);
+          const finalExit=await exitInfo();
+          if(finalExit.ip!==selected.ip||finalExit.countryCode!==target){
+            await restoreSnapshot(operationSnapshot);
+            await releaseLeases(selected.leases,profileId);pendingLeases=[];
+            if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
+            return {ok:false,checked,status:'The final connection check did not match '+settings.country+'. Previous proxy settings were restored; no other profile reservation was changed.'};
+          }
+          selected.ip=finalExit.ip;selected.countryCode=finalExit.countryCode;selected.checkedAt=Date.now();
+          const activeState={[ACTIVE_KEY]:selected};
+          if(!hasActiveProxy)activeState[ORIGINAL_KEY]={value:operationSnapshot.value,levelOfControl:operationSnapshot.levelOfControl,savedAt:Date.now()};
+          await chrome.storage.local.set(activeState);
+          if(saved[ACTIVE_KEY]?.leases)await releaseLeases(saved[ACTIVE_KEY].leases,saved[ACTIVE_KEY].profileId);
+          pendingLeases=[];
+          return {ok:true,checked,record:selected,status:'Connected and verified: '+target+'. This proxy endpoint and exit IP are reserved for this browser profile.',sources:pool.sourceStats,candidateCount:pool.total};
+        }catch(error){
+          try{await restoreSnapshot(operationSnapshot);}catch(_){}
+          await releaseLeases(selected.leases,profileId);pendingLeases=[];
           if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
-          return {ok:false,checked,status:'The final connection check did not match '+settings.city+', '+settings.country+'. Previous proxy settings were restored; no alternate location was used.'};
+          throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
         }
-        selected.ip=finalExit.ip;
-        selected.city=finalExit.checks.find(check=>cityMatches(check.city,settings.city))?.city||finalExit.city||selected.city;
-        selected.cityVerified=finalCity;
-        selected.verifiedBy=finalExit.checks.map(check=>({provider:check.provider,city:check.city}));
-        selected.checkedAt=Date.now();
-        const activeState={[ACTIVE_KEY]:selected};
-        if(!hasActiveProxy){
-          activeState[ORIGINAL_KEY]={value:operationSnapshot.value,levelOfControl:operationSnapshot.levelOfControl,savedAt:Date.now()};
-        }
-        await chrome.storage.local.set(activeState);
-        const location=selected.countryCode+(selected.city?', '+selected.city:'');
-        const status=finalCity
-          ? 'Connected and verified: '+location+'.'
-          : 'Connected in the selected country; the preferred city was not confirmed.';
-        return {ok:true,checked,record:selected,status,sources:pool.sourceStats,candidateCount:pool.total};
       }catch(error){
-        try{await restoreSnapshot(operationSnapshot);}catch(_){}
-        if(!hasActiveProxy)await chrome.storage.local.remove(ORIGINAL_KEY);
-        throw Error('Final proxy verification failed. Previous browser proxy settings were restored: '+error.message);
+        if(pendingLeases.length)await releaseLeases(pendingLeases);
+        throw error;
       }
-    }catch(error){
-      throw error;
-    }
     })();
     applyPromise=run;
     try{return await run;}
@@ -383,7 +395,9 @@
     async status(){
       const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY]);
       const level=await chrome.proxy.settings.get({incognito:false});
-      return {ok:true,active:saved[ACTIVE_KEY]||null,enabled:!!saved[KEY]?.enabled,proxyLevel:level.levelOfControl||'unknown'};
+      let coordinatorAvailable=false;
+      try{coordinatorAvailable=!!(await coordinatorRequest({operation:'health'})).ok;}catch(_){}
+      return {ok:true,active:saved[ACTIVE_KEY]||null,enabled:!!saved[KEY]?.enabled,proxyLevel:level.levelOfControl||'unknown',coordinatorAvailable};
     }
   };
 })();
