@@ -143,8 +143,15 @@
   async function candidates(countryCode){
     const country=String(countryCode||'').toLowerCase(),cacheKey=String(countryCode||'').toUpperCase();
     const cached=sourceCache.get(cacheKey);let results;
-    if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS)results=cached.results;
-    else{
+    if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS){
+      results=await Promise.all(SOURCES.map(async(source,index)=>{
+        if(cached.results[index])return cached.results[index];
+        try{return {status:'fulfilled',value:{source,items:await jsonSource(source,country)}};}
+        catch(reason){return {status:'rejected',reason};}
+      }));
+      if(results.some(result=>result.status==='fulfilled'))
+        sourceCache.set(cacheKey,{at:Date.now(),results:results.map(result=>result.status==='fulfilled'?result:null)});
+    }else{
       results=await Promise.allSettled(SOURCES.map(async source=>({source,items:await jsonSource(source,country)})));
       if(results.some(result=>result.status==='fulfilled'))
         sourceCache.set(cacheKey,{at:Date.now(),results:results.map(result=>result.status==='fulfilled'?result:null)});
