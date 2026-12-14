@@ -2,23 +2,23 @@
 (() => {
   const KEY='geoSyncSettings';
   const defaults={enabled:false,country:'Germany',mode:'automatic'};
-  const countries=Object.fromEntries([
-    ["United States","US"],["United Kingdom","GB"],["Germany","DE"],
-    ["France","FR"],["South Korea","KR"],["Georgia","GE"]
-  ].map(([label,code])=>[label,{label,code}]));
-  globalThis.AutoMateGeoCountries=countries;
+  const countryList=globalThis.AutoMateGeoCountryList||[];
+  const countries=Object.fromEntries(countryList.map(country=>[country.name,{label:country.name,code:country.code}]));
+  if(!Object.keys(countries).length)Object.assign(countries,globalThis.AutoMateGeoCountries||{});
+
   const $=id=>document.getElementById(id);
   const pane=$('geoSyncPane'),tab=$('geoSyncTab');
   if(!pane||!tab||!chrome?.storage?.local)return;
   let settings={...defaults};
   function text(id,value){const el=$(id);if(el)el.textContent=value;}
   function renderCountries(){
-    const select=$('geoCountry');if(!select)return;
-    select.replaceChildren(...Object.entries(countries).map(([value,data])=>{
-      const option=document.createElement('option');option.value=value;option.textContent=data.label;return option;
+    const select=$('geoLocationCountry');if(!select)return;
+    if(!select.options.length)select.replaceChildren(...Object.entries(countries).map(([value,data])=>{
+      const option=document.createElement('option');option.value=data.code;option.textContent=data.label;return option;
     }));
     if(!countries[settings.country])settings.country=defaults.country;
-    select.value=settings.country;
+    const country=Object.values(countries).find(item=>item.label===settings.country);
+    if(country)select.value=country.code;
   }
   function connectionStatus(message,details=''){text('geoConnectionStatus',message);text('geoConnectionDetails',details);}
   async function request(type){
@@ -108,8 +108,10 @@
     if(settings.enabled)await connect();
     else{await restore();connectionStatus('Geo Sync is off. Browser proxy settings and shared reservations have been released.');}
   });
-  $('geoCountry').addEventListener('change',async event=>{
-    settings.country=event.target.value;await save();
+  $('geoLocationCountry').addEventListener('change',async event=>{
+    const country=Object.values(countries).find(item=>item.code===event.target.value);
+    if(!country)return;
+    settings.country=country.label;await save();
     if(settings.enabled)await connect();
   });
   document.querySelectorAll('[name="geoModeChoice"]').forEach(input=>input.addEventListener('change',async event=>{
@@ -120,8 +122,9 @@
   });
   (async()=>{
     try{
-      const saved=await chrome.storage.local.get(KEY);
+      const saved=await chrome.storage.local.get([KEY,'geoSyncLocation']);
       settings={...defaults,...(saved[KEY]||{})};
+      if(saved.geoSyncLocation?.country&&countries[saved.geoSyncLocation.country])settings.country=saved.geoSyncLocation.country;
       if(!countries[settings.country])settings.country=defaults.country;
       if(!['automatic','manual'].includes(settings.mode))settings.mode=defaults.mode;
       render();
