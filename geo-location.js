@@ -23,24 +23,26 @@
   }
   function renderMap(){
     const map=$('geoLocationMap');if(!map)return;
-    const w=map.clientWidth||700,h=map.clientHeight||250,z=clamp(Math.round(zoom),2,18),n=2**z;
+    const w=map.clientWidth,h=map.clientHeight;if(!w||!h)return;
+    const z=clamp(Math.round(zoom),2,18),n=2**z;
     const c=worldPoint(center.lat,center.lon,z),left=c.x-w/2,top=c.y-h/2;
     tileOrigin={left,top};
     map.replaceChildren();
-    const sx=Math.floor(left/256),sy=Math.floor(top/256),ex=Math.ceil((left+w)/256),ey=Math.ceil((top+h)/256);
-    for(let ty=sy-1;ty<=ey+1;ty++){
+    const layer=document.createElement('div');layer.className='geo-map-tile-layer';map.append(layer);
+    const sx=Math.floor(left/256),sy=Math.floor(top/256),ex=Math.floor((left+w)/256),ey=Math.floor((top+h)/256);
+    for(let ty=sy;ty<=ey;ty++){
       if(ty<0||ty>=n)continue;
-      for(let tx=sx-1;tx<=ex+1;tx++){
+      for(let tx=sx;tx<=ex;tx++){
         const wrapped=((tx%n)+n)%n,img=document.createElement('img');
         img.className='geo-map-tile';img.alt='';img.draggable=false;
         img.src='https://tile.openstreetmap.org/'+z+'/'+wrapped+'/'+ty+'.png';
         img.style.left=(tx*256-left)+'px';img.style.top=(ty*256-top)+'px';
-        map.append(img);
+        layer.append(img);
       }
     }
     const p=worldPoint(settings.latitude,settings.longitude,z),marker=document.createElement('div');
     marker.className='geo-map-marker';marker.style.left=(p.x-left)+'px';marker.style.top=(p.y-top)+'px';
-    map.append(marker);
+    layer.append(marker);
     $('geoLocationZoom').textContent='Zoom '+z;
   }
   function setPoint(lat,lon,{move=true,save=true}={}){
@@ -128,11 +130,12 @@
       if(!drag)return;
       const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
       if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
-      if(drag.moved){const origin=worldPoint(drag.cy,drag.cx,Math.round(zoom));const p=geoPoint(origin.x-dx,origin.y-dy,Math.round(zoom));center=p;renderMap();}
+      if(drag.moved){const layer=map.querySelector('.geo-map-tile-layer');if(layer)layer.style.transform='translate('+dx+'px,'+dy+'px)';}
     });
     map.addEventListener('pointerup',e=>{
-      if(!drag)return;const moved=drag.moved;drag=null;
-      if(moved){const p=center;setPoint(p.lat,p.lon,{move:false});status('Map moved. Click a point to select its coordinates.');}
+      if(!drag)return;const moved=drag.moved,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      const start={lat:drag.cy,lon:drag.cx};drag=null;
+      if(moved){const origin=worldPoint(start.lat,start.lon,Math.round(zoom));center=geoPoint(origin.x-dx,origin.y-dy,Math.round(zoom));renderMap();status('Map moved. Click a point to select its coordinates.');}
       else mapClick(e);
     });
     map.addEventListener('pointercancel',()=>{drag=null;});
