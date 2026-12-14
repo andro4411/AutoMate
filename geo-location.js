@@ -157,13 +157,8 @@
     center={lat:Number(settings.latitude),lon:Number(settings.longitude)};zoom=clamp(Number(settings.zoom)||13,2,18);
     renderMap();
     const enabled=!!settings.enabled;
-    $('geoLocationCity').closest('label').hidden=!enabled;
-    $('geoLocationMapToolbar').hidden=!enabled;
-    $('geoLocationMap').hidden=!enabled;
-    $('geoLocationCoordinateGrid').hidden=!enabled;
-    $('geoLocationStatus').hidden=!enabled;
-    document.querySelector('.geo-location-attribution')?.toggleAttribute('hidden',!enabled);
-    $('geoLocationStatus').textContent=enabled?'Browser geolocation is enabled for this profile.':'Choose a country for proxy discovery. Enable browser geolocation to use city or map coordinates.';
+    $('geoLocationContent').hidden=!enabled;
+    $('geoLocationStatus').textContent=enabled?'Browser geolocation is enabled for this profile.':'Browser geolocation is disabled.';
   }
   $('geoLocationCountry').replaceChildren(...countries.map(c=>{const o=document.createElement('option');o.value=c.code;o.textContent=c.name;return o;}));
   $('geoLocationEnabled').addEventListener('change',()=>{settings.enabled=$('geoLocationEnabled').checked;void persist();});
