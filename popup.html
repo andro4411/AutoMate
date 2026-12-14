@@ -31,6 +31,7 @@
         <div class="geo-location-head"><div><h2 id="geoLocationTitle">Browser geolocation</h2><p>The same country selection is used for proxy discovery. Choose a city or a precise point on the map.</p></div>
           <label class="switch"><input id="geoLocationEnabled" type="checkbox" aria-label="Enable browser geolocation"><span class="switch-track"></span></label>
         </div>
+        <div id="geoLocationContent">
         <div class="geo-location-fields">
           <label>Country<select id="geoLocationCountry" aria-label="Geolocation country"></select></label>
           <label>City or place<div class="geo-location-search-wrap"><input id="geoLocationCity" type="search" placeholder="Search a city or address" autocomplete="off"><div id="geoLocationSuggestions" class="geo-location-suggestions" hidden></div></div></label>
@@ -44,16 +45,17 @@
         </div>
         <p id="geoLocationStatus" class="geo-location-status" role="status" aria-live="polite">Choose a place or click the map.</p>
         <small class="geo-location-attribution">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Place search by Photon.</small>
-      </section>
-      <div id="geoControls">
+        <div id="geoControls">
         <div class="geo-sync-actions">
           <button id="geoFindConnect" class="primary-button" type="button">Find and connect proxy</button>
           <button id="geoRestoreProxy" class="outline-button" type="button">Restore previous proxy</button>
         </div>
         <div class="geo-sync-engine-note"><strong>Connection status</strong><p id="geoConnectionStatus" role="status" aria-live="polite">Proxy engine can discover, test and configure a proxy for this browser profile.</p><small id="geoConnectionDetails"></small></div>
       <small class="geo-sync-attribution">Sources: <a href="https://github.com/ProxyScrape/free-proxy-list" target="_blank" rel="noreferrer">ProxyScrape</a>, <a href="https://github.com/proxifly/free-proxy-list" target="_blank" rel="noreferrer">Proxifly</a>, <a href="https://github.com/proxmint/free-proxy-list" target="_blank" rel="noreferrer">Proxmint</a>, <a href="https://github.com/litportnet/free-proxy-list" target="_blank" rel="noreferrer">Litport</a> and <a href="https://github.com/proxy-free/free-proxy-list" target="_blank" rel="noreferrer">Proxy-Free</a>. Public proxies are unstable; avoid signing in to sensitive accounts through them.</small>
-      </div>
-      <div id="geoSaveStatus" class="geo-sync-save-status" role="status" aria-live="polite">Saved automatically in this Chrome profile</div>
+        </div>
+        <div id="geoSaveStatus" class="geo-sync-save-status" role="status" aria-live="polite">Saved automatically in this Chrome profile</div>
+        </div>
+      </section>
     </section>
     <section id="keyPane" role="tabpanel" aria-labelledby="tab-key">
       <div class="pane-heading"><span class="pane-icon" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M18 10h.01M7 13h.01M11 13h.01M15 13h.01M18 13h.01M8 16h8"/></svg></span><div><h1>Key Presser</h1><p>Repeat keys and shortcuts in this tab.</p></div></div>
