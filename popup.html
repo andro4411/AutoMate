@@ -33,14 +33,12 @@
       </div>
       <div id="geoControls">
         <div class="geo-sync-field"><label for="geoCountry">Country</label><select id="geoCountry" aria-label="Country"></select></div>
-        <div class="geo-sync-field"><label for="geoCity">Preferred city</label><select id="geoCity"></select></div>
-        <div class="geo-sync-mode-heading">Connection mode</div>
+<div class="geo-sync-mode-heading">Connection mode</div>
         <div class="geo-sync-mode-list">
-          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="strict" checked><span><strong>Strict</strong><small>Only the selected city. Never silently switch location.</small></span></label>
-          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="automatic"><span><strong>Automatic</strong><small>Try the selected city, then other cities in the same country.</small></span></label>
-          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="manual"><span><strong>Manual</strong><small>Ask before changing the active connection.</small></span></label>
+          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="automatic" checked><span><strong>Automatic</strong><small>Find a working proxy in the selected country and reserve it for this profile.</small></span></label>
+          <label class="geo-sync-mode"><input type="radio" name="geoModeChoice" value="manual"><span><strong>Manual</strong><small>Verify and reserve a proxy, then ask before connecting.</small></span></label>
         </div>
-        <div class="geo-sync-location"><span>Selected location</span><strong id="geoSelectedLocation">Germany · Berlin</strong><small id="geoModeDescription"></small></div>
+        <div class="geo-sync-location"><span>Selected country</span><strong id="geoSelectedLocation">Germany</strong><small id="geoModeDescription"></small></div>
         <div class="geo-sync-actions">
           <button id="geoFindConnect" class="primary-button" type="button">Find and connect proxy</button>
           <button id="geoRestoreProxy" class="outline-button" type="button">Restore previous proxy</button>
