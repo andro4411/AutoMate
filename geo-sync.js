@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const KEY = 'geoSyncSettings';
-  const defaults = { enabled: false, country: 'Germany', city: 'Frankfurt', mode: 'strict' };
+  const defaults = { enabled: false, country: 'Germany', mode: 'automatic' };
   const countries = Object.fromEntries([
     ["United States","US","New York|Los Angeles|Chicago|Miami|Seattle|San Francisco|Washington|Dallas|Houston|Atlanta|Boston|Denver"],
     ["United Kingdom","GB","London|Manchester|Birmingham|Glasgow|Bristol|Leeds"],
@@ -48,22 +48,22 @@
   }
   function showResult(result) {
     connectionStatus(result.status||'Geo Sync operation finished.',result.record
-      ? 'Exit IP: '+result.record.ip+' · '+result.record.countryCode+' · '+(result.record.city||'City unknown')+' · '+result.record.proxy.scheme.toUpperCase()
+      ? 'Exit IP: '+result.record.ip+' · '+result.record.countryCode+' · '+result.record.proxy.scheme.toUpperCase()
       : (result.sources ? 'Sources responding: '+result.sources.filter(source=>source.ok).length+'/'+result.sources.length+' · Candidates checked: '+(result.checked||0) : ''));
   }
   let connectPromise=null,reapplyPending=false;
   async function connect() {
     if(connectPromise){reapplyPending=true;return connectPromise;}
     const button=$('geoFindConnect'); button.disabled=true;
-    connectionStatus('Searching public proxy sources and verifying exit location…','Checking multiple public lists; the selected city must still pass live IP verification.');
+    connectionStatus('Searching public proxy sources and verifying the exit country…','Checking public lists and excluding proxies already reserved by other browser profiles.');
     connectPromise=(async()=>{
       try {
         let result=await request('GEO_SYNC_APPLY');
         if(result.prepared){
           const record=result.record;
-          const details='Verified exit IP: '+record.ip+' · '+record.countryCode+' · '+(record.city||'City unknown')+' · '+record.proxy.scheme.toUpperCase();
+          const details='Verified exit IP: '+record.ip+' · '+record.countryCode+' · '+record.proxy.scheme.toUpperCase();
           connectionStatus('A proxy passed live verification.',details);
-          const accepted=confirm('A proxy has passed the live IP and city checks.\n\n'+details+'\n\nConnect this browser profile through this proxy?');
+          const accepted=confirm('A proxy has passed the live IP and country checks.\n\n'+details+'\n\nConnect this browser profile through this proxy?');
           if(accepted) result=await request('GEO_SYNC_COMMIT');
           else {
             result=await request('GEO_SYNC_CANCEL');
@@ -99,11 +99,10 @@
     $('geoControls').hidden=!settings.enabled;
     $('geoDisabledNote').hidden=!!settings.enabled;
     text('geoSaveStatus', 'Saved automatically in this Chrome profile');
-    text('geoSelectedLocation', (countries[settings.country]?.label || settings.country) + ' · ' + settings.city);
+    text('geoSelectedLocation', (countries[settings.country]?.label || settings.country));
     const descriptions = {
-      strict: 'Use only the selected city. If no verified matching route is available, do not silently switch to another location.',
-      automatic: 'Prefer the selected city. If it has no eligible server, search other cities in the selected country only.',
-      manual: 'Verify a proxy first, then ask before changing this browser profile’s route.'
+      automatic: 'Automatically find a working proxy in the selected country. A proxy endpoint and its verified exit IP are reserved for this profile.',
+      manual: 'Verify and reserve a proxy in the selected country first, then ask before changing this browser profile’s route.'
     };
     text('geoModeDescription', descriptions[settings.mode]);
   }
@@ -138,12 +137,6 @@
   async function reapplyIfEnabled() { if(settings.enabled) await connect(); }
   $('geoCountry').addEventListener('change',async event=>{
     settings.country=event.target.value;
-    settings.city=countries[settings.country]?.cities[0]?.[0] || '';
-    await save();
-    await reapplyIfEnabled();
-  });
-  $('geoCity').addEventListener('change',async event=>{
-    settings.city=event.target.value;
     await save();
     await reapplyIfEnabled();
   });
@@ -161,7 +154,7 @@
       const saved=await chrome.storage.local.get(KEY);
       settings={...defaults,...(saved[KEY] || {})};
       if(!countries[settings.country]) settings.country=defaults.country;
-      if(!['strict','automatic','manual'].includes(settings.mode)) settings.mode=defaults.mode;
+      if(!['automatic','manual'].includes(settings.mode)) settings.mode=defaults.mode;
       render();
     } catch(error) {
       text('geoSaveStatus','Could not load Geo Sync settings: '+error.message);
