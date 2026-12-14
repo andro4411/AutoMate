@@ -30,7 +30,8 @@
   function showResult(result){
     connectionStatus(result.status||'Geo Sync operation finished.',result.record
       ?'Exit IP: '+result.record.ip+' · '+result.record.countryCode+' · '+result.record.proxy.scheme.toUpperCase()
-      :(result.sources?'Sources responding: '+result.sources.filter(source=>source.ok).length+'/'+result.sources.length+' · Candidates checked: '+(result.checked||0):''));
+      :(result.sources?'Sources responding: '+result.sources.filter(source=>source.ok).length+'/'+result.sources.length+
+        ' · Candidates available: '+(result.candidateCount??'—')+' · Tested: '+(result.checked||0):''));
   }
   let connectPromise=null,reapplyPending=false;
   async function connect(){
