@@ -1,7 +1,7 @@
-/* AutoMate Geo Sync: city-aware proxy discovery and verified profile routing. */
+/* AutoMate Geo Sync: country-only proxy discovery with shared profile leases. */
 'use strict';
 (() => {
-  const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy', PREPARED_KEY='geoSyncPreparedProxy';
+  const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy', PREPARED_KEY='geoSyncPreparedProxy', PROFILE_ID_KEY='geoSyncProfileId';
   const SOURCES=[
     {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape',countryCase:'lower'},
     {id:'Proxifly country JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxifly',countryCase:'upper'},
@@ -10,10 +10,84 @@
   const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE"};
   const sourceCache=new Map();
   const SOURCE_CACHE_MS=180000;
-  const MAX_CANDIDATES=5;
+  const MAX_CANDIDATES=120, MAX_TESTS=12;
+  const COORDINATOR_URL='http://127.0.0.1:32189/api';
   const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  let profileIdPromise=null;
+  async function getProfileId(){
+    if(!profileIdPromise)profileIdPromise=(async()=>{
+      const saved=await chrome.storage.local.get(PROFILE_ID_KEY);
+      if(typeof saved[PROFILE_ID_KEY]==='string'&&saved[PROFILE_ID_KEY].length>=16)return saved[PROFILE_ID_KEY];
+      const id=crypto.randomUUID?crypto.randomUUID():('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
+        const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);
+      }));
+      await chrome.storage.local.set({[PROFILE_ID_KEY]:id});
+      return id;
+    })();
+    return profileIdPromise;
+  }
+  async function coordinatorRequest(payload){
+    let response;
+    try{response=await fetch(COORDINATOR_URL,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
+    catch(_){throw Error('The shared Geo Sync coordinator is not running. Run Install-GeoSyncCoordinator.ps1 once on this Windows computer, then try again.');}
+    let data;try{data=await response.json();}catch(_){throw Error('The local Geo Sync coordinator returned an invalid response.');}
+    if(!response.ok)throw Error(data.error||('Geo Sync coordinator HTTP '+response.status));
+    return data;
+  }
+  async function reserveResource(resourceKey){
+    const profileId=await getProfileId();
+    const result=await coordinatorRequest({operation:'reserve',profileId,resourceKey});
+    if(!result.ok&&result.busy)return null;
+    if(!result.ok||!result.leaseId)throw Error(result.error||'Could not reserve this proxy resource.');
+    return {leaseId:result.leaseId,profileId,resourceKey};
+  }
+  async function releaseLeases(leases,profileId){
+    for(const lease of (Array.isArray(leases)?leases:[])){
+      if(!lease?.leaseId)continue;
+      try{await coordinatorRequest({operation:'release',profileId:profileId||lease.profileId||await getProfileId(),leaseId:lease.leaseId});}catch(_){}
+    }
+  }
+  async function renewLeaseSet(record){
+    if(!record||!Array.isArray(record.leases)||!record.leases.length)return record;
+    const profileId=record.profileId||await getProfileId(),renewed=[];
+    for(const lease of record.leases){
+      try{
+        const result=await coordinatorRequest({operation:'heartbeat',profileId,leaseId:lease.leaseId});
+        if(!result.ok)throw Error(result.error||'Lease expired');
+        renewed.push({...lease,profileId});
+      }catch(_){
+        const replacement=await reserveResource(lease.resourceKey);
+        if(!replacement)throw Error('A proxy reservation was lost because another profile now owns the same proxy or exit IP.');
+        renewed.push(replacement);
+      }
+    }
+    return {...record,profileId,leases:renewed};
+  }
+  async function renewAllLeases(){
+    const saved=await chrome.storage.local.get([ACTIVE_KEY,PREPARED_KEY]),update={};
+    if(saved[ACTIVE_KEY]?.leases?.length){
+      try{update[ACTIVE_KEY]=await renewLeaseSet(saved[ACTIVE_KEY]);}
+      catch(error){console.warn('Geo Sync active lease renewal failed:',error.message);}
+    }
+    if(saved[PREPARED_KEY]?.leases?.length){
+      if(Date.now()-(saved[PREPARED_KEY].preparedAt||0)>300000){
+        await releaseLeases(saved[PREPARED_KEY].leases,saved[PREPARED_KEY].profileId);
+        await chrome.storage.local.remove(PREPARED_KEY);
+      }else{
+        try{update[PREPARED_KEY]=await renewLeaseSet(saved[PREPARED_KEY]);}
+        catch(error){console.warn('Geo Sync prepared lease renewal failed:',error.message);}
+      }
+    }
+    if(Object.keys(update).length)await chrome.storage.local.set(update);
+  }
+  chrome.alarms?.create('geo-sync-lease-heartbeat',{periodInMinutes:1});
+  chrome.alarms?.onAlarm.addListener(alarm=>{
+    if(alarm?.name==='geo-sync-lease-heartbeat')renewAllLeases().catch(error=>console.warn('Geo Sync heartbeat:',error.message));
+  });
+  chrome.runtime?.onStartup?.addListener(()=>renewAllLeases().catch(()=>{}));
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function get(url,ms=4500){
+  async function get(url,ms=4500){  async function get(url,ms=4500){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
     try{
       const response=await fetch(url,{cache:'no-store',signal:controller.signal});
@@ -47,37 +121,28 @@
       countryCode=match?match[1]:'';
     }
     if(!countryCode&&sourceId==='proxyscrape')countryCode=String(requestedCountryCode||'').toUpperCase();
-    const city=String(raw.city||raw.geolocation?.city||'').trim();
     const latency=Number(raw.latency_ms??raw.latencyMs??(Number(raw.latency_s)*1000));
     const uptime=Number(raw.uptime_percent??raw.uptimePct??(Number(raw.uptime)*100));
     const score=Number(raw.score??raw.reliability??0);
-    return {proxy:{scheme,host,port},countryCode,city,
+    return {proxy:{scheme,host,port},countryCode,
       latencyMs:Number.isFinite(latency)&&latency>0?latency:null,
       uptime:Number.isFinite(uptime)?uptime:null,
       score:Number.isFinite(score)?score:0,
       anonymity:String(raw.anonymity||'').toLowerCase(),
       source:sourceId};
   }
-  async function candidates(countryCode,city,mode){
-    const country=String(countryCode||'').toLowerCase();
-    const cacheKey=String(countryCode||'').toUpperCase();
-    const cached=sourceCache.get(cacheKey);
-    let results;
-    if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS){
-      results=cached.results;
-    }else{
-      results=await Promise.allSettled(SOURCES.map(async source=>({
-        source,items:await jsonSource(source,country)
-      })));
+  async function candidates(countryCode){
+    const country=String(countryCode||'').toLowerCase(),cacheKey=String(countryCode||'').toUpperCase();
+    const cached=sourceCache.get(cacheKey);let results;
+    if(cached&&Date.now()-cached.at<SOURCE_CACHE_MS)results=cached.results;
+    else{
+      results=await Promise.allSettled(SOURCES.map(async source=>({source,items:await jsonSource(source,country)})));
       sourceCache.set(cacheKey,{at:Date.now(),results});
     }
     const unique=new Map(),sourceStats=[];
     for(let i=0;i<results.length;i++){
       const result=results[i],source=SOURCES[i];
-      if(result.status!=='fulfilled'){
-        sourceStats.push({source:source.id,ok:false,error:String(result.reason?.message||result.reason||'Unavailable')});
-        continue;
-      }
+      if(result.status!=='fulfilled'){sourceStats.push({source:source.id,ok:false,error:String(result.reason?.message||result.reason||'Unavailable')});continue;}
       sourceStats.push({source:source.id,ok:true,count:result.value.items.length});
       for(const raw of result.value.items){
         const item=normalizeCandidate(raw,source.parser,countryCode);
@@ -87,26 +152,12 @@
         if(!existing||((item.score||0)>(existing.score||0)))unique.set(key,item);
       }
     }
-    const wanted=norm(city);
-    let list=[...unique.values()];
+    const list=[...unique.values()];
     list.sort((a,b)=>{
-      const aCity=norm(a.city),bCity=norm(b.city);
-      const aExact=cityMatches(a.city,city)?1:0,bExact=cityMatches(b.city,city)?1:0;
-      if(aExact!==bExact)return bExact-aExact;
-      const targetCode=String(countryCode).toUpperCase();
-      const aCountry=a.countryCode===targetCode?1:0,bCountry=b.countryCode===targetCode?1:0;
-      if(aCountry!==bCountry)return bCountry-aCountry;
-      const aUnknown=!aCity?1:0,bUnknown=!bCity?1:0;
-      if(aUnknown!==bUnknown)return bUnknown-aUnknown;
-      const aQuality=(a.score||0)+(a.uptime||0)*0.2-(a.latencyMs||5000)*0.003;
-      const bQuality=(b.score||0)+(b.uptime||0)*0.2-(b.latencyMs||5000)*0.003;
-      return bQuality-aQuality;
+      const qa=(a.score||0)+(a.uptime||0)*0.2-(a.latencyMs||5000)*0.003;
+      const qb=(b.score||0)+(b.uptime||0)*0.2-(b.latencyMs||5000)*0.003;
+      return qb-qa;
     });
-    if(mode==='strict'){
-      const exact=list.filter(item=>cityMatches(item.city,city));
-      const unknown=list.filter(item=>!norm(item.city));
-      list=[...exact,...unknown];
-    }
     return {list:list.slice(0,MAX_CANDIDATES),sourceStats,total:unique.size};
   }
   async function lookup(url,kind){
@@ -117,7 +168,7 @@
       const ip=data.ip||data.ip_address;
       const code=data.country_code||data.country_code2;
       if(!ip||!code)throw Error(kind+' returned incomplete IP data');
-      return {provider:kind,ip:String(ip),countryCode:String(code).toUpperCase(),city:String(data.city||'').trim()};
+      return {provider:kind,ip:String(ip),countryCode:String(code).toUpperCase()};
     }finally{cleanup();}
   }
   async function exitInfo(){
@@ -131,8 +182,7 @@
     if(ips.length!==1)throw Error('IP verification services returned different exit IPs.');
     const codes=checks.map(item=>item.countryCode);
     const countryCode=codes.length===2&&codes[0]!==codes[1]?'':codes[0];
-    const city=checks.find(item=>item.city)?.city||'';
-    return {ip:ips[0],countryCode,city,checks};
+    return {ip:ips[0],countryCode,checks};
   }
   async function proxySnapshot(){
     const state=await chrome.proxy.settings.get({incognito:false});
@@ -155,100 +205,83 @@
   }
   async function restore(){
     operationGeneration++;
-    if(applyPromise){
-      try{await applyPromise;}catch(_){}
-    }
-    const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY]);
+    if(applyPromise){try{await applyPromise;}catch(_){}}
+    const saved=await chrome.storage.local.get([ORIGINAL_KEY,ACTIVE_KEY,PREPARED_KEY]);
+    const profileId=await getProfileId();
     if(!saved[ORIGINAL_KEY]){
       if(saved[ACTIVE_KEY])throw Error('Geo Sync has an active proxy but no valid original snapshot. Browser proxy settings were left untouched.');
+      await releaseLeases(saved[PREPARED_KEY]?.leases,profileId);
       await chrome.storage.local.remove(PREPARED_KEY);
       return {ok:true,status:'No Geo Sync proxy was active; browser proxy settings were left unchanged.'};
     }
     await restoreSnapshot(saved[ORIGINAL_KEY]);
+    await releaseLeases(saved[ACTIVE_KEY]?.leases,profileId);
+    await releaseLeases(saved[PREPARED_KEY]?.leases,profileId);
     await chrome.storage.local.remove([ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
-    return {ok:true,status:'The browser proxy configuration from before Geo Sync was restored.'};
+    return {ok:true,status:'The previous browser proxy configuration was restored and shared reservations were released.'};
   }
   async function cancelPrepared(){
+    const saved=await chrome.storage.local.get(PREPARED_KEY);
+    await releaseLeases(saved[PREPARED_KEY]?.leases,saved[PREPARED_KEY]?.profileId);
     await chrome.storage.local.remove(PREPARED_KEY);
-    return {ok:true,status:'The verified proxy candidate was discarded. Browser proxy settings were not changed.'};
+    return {ok:true,status:'The verified proxy and its shared reservations were released. Browser proxy settings were not changed.'};
   }
   async function commitPrepared(){
     const saved=await chrome.storage.local.get([KEY,ACTIVE_KEY,ORIGINAL_KEY,PREPARED_KEY]);
     const prepared=saved[PREPARED_KEY];
-    if(!prepared?.record?.proxy||!prepared.snapshot?.value)throw Error('There is no verified proxy waiting for confirmation.');
+    if(!prepared?.record?.proxy||!prepared.snapshot?.value||!Array.isArray(prepared.leases)||!prepared.leases.length)
+      throw Error('There is no verified proxy waiting for confirmation.');
+    if(Date.now()-(prepared.preparedAt||0)>300000){
+      await releaseLeases(prepared.leases,prepared.profileId);await chrome.storage.local.remove(PREPARED_KEY);
+      throw Error('The prepared proxy reservation expired. Search for a proxy again.');
+    }
     const settings=saved[KEY]||{};
-    if(!settings.enabled||settings.mode!=='manual'||CODES[settings.country]!==prepared.target||settings.city!==prepared.city){
-      await chrome.storage.local.remove(PREPARED_KEY);
+    if(!settings.enabled||settings.mode!=='manual'||CODES[settings.country]!==prepared.target){
+      await releaseLeases(prepared.leases,prepared.profileId);await chrome.storage.local.remove(PREPARED_KEY);
       throw Error('Geo Sync settings changed after verification. Search for a proxy again.');
     }
     const current=await proxySnapshot();
     if(JSON.stringify(current.value)!==JSON.stringify(prepared.snapshot.value)){
-      await chrome.storage.local.remove(PREPARED_KEY);
+      await releaseLeases(prepared.leases,prepared.profileId);await chrome.storage.local.remove(PREPARED_KEY);
       throw Error('Browser proxy settings changed after verification. The prepared connection was cancelled.');
     }
+    const previous=saved[ACTIVE_KEY];
     try{
+      await renewLeaseSet(prepared);
       await setProxy(prepared.record.proxy);
       const exit=await exitInfo();
-      const cityMatch=cityVerified(exit.checks,prepared.city);
-      if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target||!cityMatch){
+      if(exit.ip!==prepared.record.ip||exit.countryCode!==prepared.target){
         await restoreSnapshot(prepared.snapshot);
-        await chrome.storage.local.remove(PREPARED_KEY);
-        throw Error('The confirmed proxy failed its final IP or city check. Previous browser proxy settings were restored.');
+        throw Error('The confirmed proxy failed its final IP or country check. Previous browser proxy settings were restored.');
       }
-      const record={...prepared.record,ip:exit.ip,city:exit.checks.find(check=>cityMatches(check.city,prepared.city))?.city||exit.city||prepared.record.city,
-        cityVerified:true,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),checkedAt:Date.now()};
+      const record={...prepared.record,ip:exit.ip,countryCode:exit.countryCode,checkedAt:Date.now(),
+        profileId:prepared.profileId,leases:prepared.leases};
       const update={[ACTIVE_KEY]:record};
-      if(!prepared.hadActiveProxy){
-        update[ORIGINAL_KEY]={value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()};
-      }
-      await chrome.storage.local.set(update);
-      await chrome.storage.local.remove(PREPARED_KEY);
-      return {ok:true,record,status:'Connected and verified: '+record.countryCode+(record.city?', '+record.city:'')+'.'};
+      if(!prepared.hadActiveProxy)update[ORIGINAL_KEY]={value:prepared.snapshot.value,levelOfControl:prepared.snapshot.levelOfControl,savedAt:Date.now()};
+      await chrome.storage.local.set(update);await chrome.storage.local.remove(PREPARED_KEY);
+      if(previous?.leases)await releaseLeases(previous.leases,previous.profileId);
+      return {ok:true,record,status:'Connected and verified: '+record.countryCode+'. Proxy endpoint and exit IP are reserved for this profile.'};
     }catch(error){
       try{await restoreSnapshot(prepared.snapshot);}catch(_){}
-      await chrome.storage.local.remove(PREPARED_KEY);
+      await releaseLeases(prepared.leases,prepared.profileId);await chrome.storage.local.remove(PREPARED_KEY);
       throw error;
     }
   }
-  function cityMatches(actual,wanted){
-    const a=norm(actual),w=norm(wanted);
-    if(!a||!w)return false;
-    if(a===w)return true;
-    const aliases={
-      frankfurt:['frankfurtammain'],
-      munich:['munchen','muenchen'],
-      cologne:['koln'],
-      washington:['washingtondc','districtofcolumbia'],
-      newyork:['newyorkcity']
-    };
-    return (aliases[w]||[]).includes(a)||(w==='frankfurt'&&a.startsWith('frankfurt'));
-  }
-  function cityVerified(checks,wanted){
-    return (checks||[]).some(check=>cityMatches(check.city,wanted));
-  }
-  async function testCandidate(item,target,city,baselineIp,mode,operationSnapshot){
+  async function testCandidate(item,target,baselineIp,operationSnapshot){
     let exit=null,error=null;
-    try{
-      await setProxy(item.proxy);
-      exit=await exitInfo();
-    }catch(err){error=err;}
+    try{await setProxy(item.proxy);exit=await exitInfo();}
+    catch(err){error=err;}
     finally{
       try{await restoreSnapshot(operationSnapshot);}
       catch(restoreError){throw Error('Could not restore the profile route after testing a candidate: '+restoreError.message);}
     }
     if(!exit)return {ok:false,error:error?.message||'Proxy verification failed.'};
-    if(!exit.countryCode||exit.countryCode!==target)return {ok:false,exit,reason:'Country mismatch or verification disagreement'};
-    if(exit.ip===baselineIp)return {ok:false,exit,reason:'Proxy did not change the public IP'};
-    const cityMatch=cityVerified(exit.checks,city);
-    const record={proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,city:exit.checks.find(check=>cityMatches(check.city,city))?.city||exit.city||item.city||'',
-      cityVerified:cityMatch,verifiedBy:exit.checks.map(check=>({provider:check.provider,city:check.city})),
-      source:item.source,sourceCity:item.city||'',latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,
-      checkedAt:Date.now()};
-    if(cityMatch)return {ok:true,record};
-    if(mode==='automatic')return {ok:false,countryFallback:record,reason:'Correct country; preferred city not confirmed'};
-    return {ok:false,reason:'Selected city not confirmed'};
+    if(!exit.countryCode||exit.countryCode!==target)return {ok:false,reason:'Country mismatch or verification disagreement'};
+    if(exit.ip===baselineIp)return {ok:false,reason:'Proxy did not change the public IP'};
+    return {ok:true,record:{proxy:item.proxy,ip:exit.ip,countryCode:exit.countryCode,
+      source:item.source,latencyMs:item.latencyMs,uptime:item.uptime,score:item.score,checkedAt:Date.now()}};
   }
-  let applying=false,applyPromise=null,operationGeneration=0;
+  let applying=false,applyPromise=null,operationGeneration=0;  let applying=false,applyPromise=null,operationGeneration=0;
   async function apply(){
     if(applying)throw Error('Geo Sync is already checking a proxy for this browser profile.');
     applying=true;
