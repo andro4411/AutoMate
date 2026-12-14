@@ -4,10 +4,10 @@
   const KEY='geoSyncSettings', ACTIVE_KEY='geoSyncActiveProxy', ORIGINAL_KEY='geoSyncOriginalProxy', PREPARED_KEY='geoSyncPreparedProxy', PROFILE_ID_KEY='geoSyncProfileId';
   const SOURCES=[
     {id:'ProxyScrape country JSON',url:'https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxyscrape',countryCase:'lower'},
-    {id:'Proxifly country JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/{country}/data.json',parser:'proxifly',countryCase:'upper'},
+    {id:'Proxifly live JSON',url:'https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/all/data.json',parser:'proxifly'},
     {id:'Proxmint validated JSON',url:'https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.json',parser:'proxmint'},
     {id:'Litport live verified JSON',url:'https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/all.json',parser:'litport'},
-    {id:'Proxy-Free checked JSON',url:'https://raw.githubusercontent.com/proxy-free/free-proxy-list/main/proxies.json',parser:'proxyfree'}
+    {id:'ProxyScrape live API',url:'https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=protocolipport&format=json&country={country}',parser:'proxyscrape',countryCase:'lower'}
   ];
   const CODES={"United States":"US","United Kingdom":"GB","Germany":"DE","France":"FR","South Korea":"KR","Georgia":"GE","Israel":"IL","Ukraine":"UA","Poland":"PL","Spain":"ES","Italy":"IT","Netherlands":"NL","Belgium":"BE","Switzerland":"CH","Austria":"AT","Greece":"GR","Turkey":"TR","Romania":"RO","Bulgaria":"BG","Czechia":"CZ","Hungary":"HU","Portugal":"PT","Ireland":"IE","Norway":"NO","Sweden":"SE","Finland":"FI","Denmark":"DK","Canada":"CA","Mexico":"MX","Brazil":"BR","Argentina":"AR","Japan":"JP","India":"IN","United Arab Emirates":"AE","Saudi Arabia":"SA","Egypt":"EG","South Africa":"ZA","Australia":"AU","New Zealand":"NZ","Singapore":"SG","Thailand":"TH","Indonesia":"ID","Malaysia":"MY","Philippines":"PH","Vietnam":"VN","China":"CN","Taiwan":"TW","Hong Kong":"HK","Kazakhstan":"KZ","Armenia":"AM","Azerbaijan":"AZ","Moldova":"MD","Serbia":"RS","Croatia":"HR","Cyprus":"CY"};
   const sourceCache=new Map();
@@ -116,7 +116,7 @@
       try{const parsed=new URL(String(raw.url));scheme=scheme||parsed.protocol.replace(':','');host=parsed.hostname;port=port||Number(parsed.port);}catch(_){}
     }
     if(scheme==='socks5h')scheme='socks5';
-    if(!['http','https','socks5'].includes(scheme)||!host||!Number.isInteger(port)||port<1||port>65535)return null;
+    if(!['http','https','socks4','socks5'].includes(scheme)||!host||!Number.isInteger(port)||port<1||port>65535)return null;
     if(/[\\s/@]/.test(host)||host.includes(':'))return null;
     const rawCountry=String(raw.country_code||raw.countryCode||raw.code||raw.country||raw.geolocation?.country||'').trim();
     let countryCode=rawCountry.toUpperCase();
